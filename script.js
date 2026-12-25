@@ -1,453 +1,1097 @@
+/* ============================================================================
+ * Sonali Weds Suraj — Royal Cinematic Wedding Experience
+ * Uses GSAP + ScrollTrigger, Lenis, Swiper, Canvas Confetti (with safe fallbacks)
+ * ============================================================================ */
 (() => {
   'use strict';
-  const opening=document.querySelector('#opening');
-  const openButton=document.querySelector('#openInvitation');
-  const envelopeTap=document.querySelector('#envelopeTap');
-  const letter=opening.querySelector('.letter');
-  const spotlight=document.querySelector('#letterSpotlight');
-  const focusCard=document.querySelector('#letterFocus');
-  const main=document.querySelector('#invitation');
-  const curtains=document.querySelector('#curtains');
-  const hero=document.querySelector('#home');
-  const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
-  let opened=false,released=false;
-  const timing={extract:1600,zoom:1050,letterHold:2000,zoomBack:980,tuckPause:60,tuck:840,fold:710,seal:560,gold:1000,coverFade:420,curtainHold:350,curtainDuration:2550};
-  function revealMain(){document.documentElement.classList.remove('invitation-boot');}
-  function release(){
-    if(released)return;
-    released=true;revealMain();
-    opening.hidden=true;curtains.hidden=true;spotlight.hidden=true;
+
+  const CONFIG = window.WEDDING_CONFIG || {};
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const isMobile = window.innerWidth < 768 || window.matchMedia('(pointer: coarse)').matches;
+
+  const qs = (sel, root = document) => root.querySelector(sel);
+  const qsa = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+
+  let toastTimer = null;
+  function showToast(message, duration = 3200) {
+    const el = qs('#royalToast');
+    if (!el) return;
+    el.textContent = message;
+    el.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { el.hidden = true; }, duration);
+  }
+
+  /* --------------------------------------------------------------------------
+   * 1. HYDRATE CONFIGURABLE CONTENT (Photos, Haldi/Mehndi, Calendar, Venue)
+   * -------------------------------------------------------------------------- */
+  function hydrateConfig() {
+    // Bride & Groom optional real photos
+    const coupleCfg = CONFIG.couple || {};
+    [['bride', '#brideMedia', 'arch-img-bride'], ['groom', '#groomMedia', 'arch-img-groom']].forEach(([key, sel, cls]) => {
+      const person = coupleCfg[key];
+      const container = qs(sel);
+      if (!person || !container) return;
+      if (person.photo) {
+        container.innerHTML = `<img class="arch-img real-photo" src="${person.photo}" alt="${person.fullName}" loading="lazy" decoding="async">`;
+      }
+    });
+
+    // Haldi & Mehndi (ONLY display date/time/dress/venue when confirmed === true)
+    const preEvents = CONFIG.preWeddingEvents || [];
+    preEvents.forEach(ev => {
+      const target = qs(`#${ev.id}Details`);
+      if (!target) return;
+      if (ev.confirmed) {
+        const parts = [];
+        if (ev.date) parts.push(`<p class="festive-date">${ev.date}</p>`);
+        if (ev.time) parts.push(`<p class="festive-time">${ev.time}</p>`);
+        if (ev.dressCode) {
+          const swatch = ev.dressSwatch ? `<span class="dress-swatch ${ev.dressSwatch}" aria-hidden="true"></span>` : '';
+          parts.push(`<p class="festive-dress">${swatch}Dress code: <strong>${ev.dressCode}</strong></p>`);
+        }
+        if (ev.venue) parts.push(`<p class="frc-venue">${ev.venue}</p>`);
+        target.innerHTML = parts.join('');
+      } else {
+        target.innerHTML = `<p class="tba-badge">Schedule to be shared soon</p>`;
+      }
+    });
+
+    // Venue links
+    if (CONFIG.venue) {
+      const mapsBtn = qs('#openMapsBtn');
+      const dirBtn = qs('#getDirectionsBtn');
+      if (mapsBtn && CONFIG.venue.mapsSearchUrl) mapsBtn.href = CONFIG.venue.mapsSearchUrl;
+      if (dirBtn && CONFIG.venue.mapsDirectionsUrl) dirBtn.href = CONFIG.venue.mapsDirectionsUrl;
+    }
+
+    // Google Calendar Link
+    const gcalBtn = qs('#googleCalendarBtn');
+    if (gcalBtn && CONFIG.calendarEvent) {
+      const c = CONFIG.calendarEvent;
+      const params = new URLSearchParams({
+        action: 'TEMPLATE',
+        text: c.title,
+        dates: `${c.startUTC}/${c.endUTC}`,
+        details: c.description,
+        location: c.location
+      });
+      gcalBtn.href = `https://calendar.google.com/calendar/render?${params.toString()}`;
+    }
+
+    // Configurable Photo Gallery (hidden until enabled with actual photos)
+    initGallery();
+  }
+
+  /* --------------------------------------------------------------------------
+   * 2. PHOTO GALLERY (SWIPER.JS + LIGHTBOX)
+   * -------------------------------------------------------------------------- */
+  function initGallery() {
+    const gallerySection = qs('#gallery');
+    const wrapper = qs('#galleryWrapper');
+    const cfg = CONFIG.gallery;
+    if (!gallerySection || !wrapper || !cfg || !cfg.enabled || !Array.isArray(cfg.photos) || cfg.photos.length === 0) {
+      if (gallerySection) gallerySection.hidden = true;
+      return;
+    }
+
+    gallerySection.hidden = false;
+    wrapper.innerHTML = cfg.photos.map((photo, idx) => `
+      <div class="swiper-slide">
+        <div class="gallery-slide-card" data-idx="${idx}" tabindex="0" role="button" aria-label="View photo: ${photo.caption || 'Wedding memory'}">
+          <img src="${photo.src}" alt="${photo.alt || photo.caption || 'Sonali and Suraj'}" loading="lazy" decoding="async">
+          ${photo.caption ? `<div class="gallery-slide-caption">${photo.caption}</div>` : ''}
+        </div>
+      </div>
+    `).join('');
+
+    if (window.Swiper) {
+      new window.Swiper('#gallerySwiper', {
+        slidesPerView: 1.15,
+        spaceBetween: 16,
+        centeredSlides: false,
+        grabCursor: true,
+        pagination: { el: '.royal-swiper-dots', clickable: true },
+        navigation: { nextEl: '.swiper-button-next', prevEl: '.swiper-button-prev' },
+        breakpoints: {
+          640: { slidesPerView: 2, spaceBetween: 20 },
+          980: { slidesPerView: 3, spaceBetween: 24 }
+        }
+      });
+    }
+
+    // Lightbox wiring
+    const lightbox = qs('#galleryLightbox');
+    const lbImg = qs('#lightboxImg');
+    const lbCap = qs('#lightboxCaption');
+    let currentIdx = 0;
+
+    function openLightbox(idx) {
+      currentIdx = (idx + cfg.photos.length) % cfg.photos.length;
+      const item = cfg.photos[currentIdx];
+      lbImg.src = item.src;
+      lbImg.alt = item.alt || item.caption || '';
+      lbCap.textContent = item.caption || '';
+      lightbox.hidden = false;
+    }
+
+    wrapper.addEventListener('click', e => {
+      const card = e.target.closest('.gallery-slide-card');
+      if (card) openLightbox(Number(card.dataset.idx));
+    });
+    qs('#lightboxClose')?.addEventListener('click', () => { lightbox.hidden = true; });
+    qs('#lightboxPrev')?.addEventListener('click', () => openLightbox(currentIdx - 1));
+    qs('#lightboxNext')?.addEventListener('click', () => openLightbox(currentIdx + 1));
+    lightbox?.addEventListener('click', e => { if (e.target === lightbox) lightbox.hidden = true; });
+    document.addEventListener('keydown', e => {
+      if (lightbox.hidden) return;
+      if (e.key === 'Escape') lightbox.hidden = true;
+      if (e.key === 'ArrowLeft') openLightbox(currentIdx - 1);
+      if (e.key === 'ArrowRight') openLightbox(currentIdx + 1);
+    });
+  }
+
+  /* --------------------------------------------------------------------------
+   * 3. BACKGROUND MUSIC (USER-INITIATED, SMOOTH FADE, SESSION STORAGE)
+   * -------------------------------------------------------------------------- */
+  const audio = qs('#weddingMusic');
+  const musicBtn = qs('#musicToggle');
+  const musicLabel = qs('#musicLabel');
+  const musicStatus = qs('#musicStatus');
+  const SESSION_KEY = 'sws_music_pref';
+  const TARGET_VOLUME = 0.72;
+  let fadeTimer = null;
+  let musicEnabled = sessionStorage.getItem(SESSION_KEY) !== 'off';
+  let isPlaying = false;
+
+  function fadeVolumeTo(target, durationMs, onDone) {
+    if (!audio) return;
+    clearInterval(fadeTimer);
+    const startVol = audio.volume;
+    const steps = 20;
+    const stepMs = Math.max(16, durationMs / steps);
+    let step = 0;
+    fadeTimer = setInterval(() => {
+      step++;
+      const ratio = Math.min(1, step / steps);
+      audio.volume = Math.max(0, Math.min(1, startVol + (target - startVol) * ratio));
+      if (step >= steps) {
+        clearInterval(fadeTimer);
+        if (onDone) onDone();
+      }
+    }, stepMs);
+  }
+
+  function updateMusicUI() {
+    if (!musicBtn) return;
+    musicBtn.classList.toggle('is-playing', isPlaying && musicEnabled);
+    musicBtn.setAttribute('aria-pressed', String(musicEnabled));
+    musicBtn.setAttribute('aria-label', musicEnabled ? 'Turn wedding music off' : 'Turn wedding music on');
+    if (musicLabel) musicLabel.textContent = musicEnabled ? 'Music on' : 'Music off';
+  }
+
+  function startMusic() {
+    if (!audio || !musicEnabled) return;
+    audio.volume = 0;
+    const p = audio.play();
+    if (p && typeof p.then === 'function') {
+      p.then(() => {
+        isPlaying = true;
+        if (musicStatus) musicStatus.hidden = true;
+        fadeVolumeTo(TARGET_VOLUME, 1800);
+        updateMusicUI();
+      }).catch(() => {
+        isPlaying = false;
+        updateMusicUI();
+      });
+    }
+  }
+
+  function pauseMusic() {
+    if (!audio) return;
+    fadeVolumeTo(0, 550, () => {
+      audio.pause();
+      isPlaying = false;
+      updateMusicUI();
+    });
+  }
+
+  musicBtn?.addEventListener('click', () => {
+    musicEnabled = !musicEnabled;
+    sessionStorage.setItem(SESSION_KEY, musicEnabled ? 'on' : 'off');
+    if (musicEnabled) {
+      startMusic();
+    } else {
+      pauseMusic();
+    }
+    updateMusicUI();
+  });
+
+  if (audio) {
+    audio.addEventListener('playing', () => { isPlaying = true; updateMusicUI(); });
+    audio.addEventListener('pause', () => { isPlaying = false; updateMusicUI(); });
+  }
+  updateMusicUI();
+
+  /* --------------------------------------------------------------------------
+   * 4. ROYAL 3D PALACE DOORS ENTRANCE
+   * -------------------------------------------------------------------------- */
+  const gate = qs('#opening');
+  const enterBtn = qs('#openInvitation');
+  const skipBtn = qs('#skipIntro');
+  const main = qs('#invitation');
+  const heroSection = qs('#home');
+  let gateFinished = false;
+  let lenis = null;
+
+  function burstGateParticles() {
+    const canvas = qs('#gateParticles');
+    if (!canvas || reducedMotion) return;
+    const ctx = canvas.getContext('2d');
+    const w = (canvas.width = window.innerWidth);
+    const h = (canvas.height = window.innerHeight);
+    const count = isMobile ? 42 : 90;
+    const particles = Array.from({ length: count }, (_, i) => {
+      const isPetal = i % 2 === 0;
+      return {
+        x: w * 0.5 + (Math.random() - 0.5) * 140,
+        y: h * 0.45 + (Math.random() - 0.5) * 100,
+        vx: (Math.random() - 0.5) * (isPetal ? 5.5 : 8),
+        vy: -2.2 - Math.random() * 5.2,
+        size: isPetal ? 5 + Math.random() * 7 : 1.5 + Math.random() * 2.8,
+        rot: Math.random() * Math.PI * 2,
+        vrot: (Math.random() - 0.5) * 0.14,
+        gravity: isPetal ? 0.08 : 0.04,
+        alpha: 1,
+        isPetal,
+        color: isPetal
+          ? ['#f4b6cb', '#e78aa8', '#fbd6e2', '#d97697'][i % 4]
+          : ['#fff2be', '#e5c67e', '#f5d37e'][i % 3]
+      };
+    });
+
+    const start = performance.now();
+    function frame(now) {
+      const elapsed = now - start;
+      ctx.clearRect(0, 0, w, h);
+      let alive = false;
+      for (const p of particles) {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += p.gravity;
+        p.rot += p.vrot;
+        p.alpha = Math.max(0, 1 - elapsed / 2600);
+        if (p.alpha <= 0.01) continue;
+        alive = true;
+        ctx.save();
+        ctx.globalAlpha = p.alpha;
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.fillStyle = p.color;
+        if (p.isPetal) {
+          ctx.beginPath();
+          ctx.ellipse(0, 0, p.size, p.size * 0.58, 0, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          ctx.beginPath();
+          ctx.arc(0, 0, p.size, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+      if (alive && elapsed < 2700) requestAnimationFrame(frame);
+      else ctx.clearRect(0, 0, w, h);
+    }
+    requestAnimationFrame(frame);
+  }
+
+  function unlockInvitation() {
+    if (gateFinished) return;
+    gateFinished = true;
+    document.documentElement.classList.remove('invitation-boot');
     document.body.classList.remove('invitation-locked');
-    main.removeAttribute('inert');main.removeAttribute('aria-hidden');
-    hero.classList.add('is-revealed');
-    startScrollEffects();
-    document.dispatchEvent(new Event('invitation:revealed'));
-    document.querySelector('#couple').setAttribute('tabindex','-1');
-    document.querySelector('#couple').focus({preventScroll:true});
+    main?.removeAttribute('inert');
+    main?.removeAttribute('aria-hidden');
+    if (gate) gate.hidden = true;
+    heroSection?.classList.add('is-revealed');
+    initLenisAndScroll();
+    playHeroTimeline();
+    initGlobalParticles();
+    initHeroDust();
+    initScrollAnimations();
+    initAutoScroll();
   }
-  function later(delay,callback){
-    setTimeout(()=>{if(!released)callback()},delay);
+
+  function openRoyalDoors() {
+    if (gateFinished) return;
+    if (enterBtn) enterBtn.disabled = true;
+    if (skipBtn) skipBtn.disabled = true;
+
+    // Must be synchronous inside user gesture for mobile audio unlock
+    if (musicEnabled) startMusic();
+
+    if (reducedMotion || !gate) {
+      unlockInvitation();
+      return;
+    }
+
+    gate.classList.add('doors-opening');
+    setTimeout(burstGateParticles, 260);
+    setTimeout(() => {
+      gate.classList.add('is-fading');
+      document.documentElement.classList.remove('invitation-boot');
+      setTimeout(unlockInvitation, 620);
+    }, 2050);
   }
-  // Start the hold only after the zoom has actually finished painting.
-  // The timer is a safety fallback for a suspended tab or older browser.
-  function afterAnimation(element,name,fallback,callback){
-    let done=false;
-    const finish=()=>{
-      if(done)return;
-      done=true;
-      element.removeEventListener?.('animationend',onEnd);
-      if(!released)callback();
-    };
-    const onEnd=event=>{if(event.target===element&&event.animationName===name)finish()};
-    element.addEventListener('animationend',onEnd);
-    later(fallback,finish);
+
+  enterBtn?.addEventListener('click', openRoyalDoors);
+  skipBtn?.addEventListener('click', () => {
+    if (musicEnabled) startMusic();
+    unlockInvitation();
+  });
+
+  if (gate && main) {
+    main.setAttribute('inert', '');
+    main.setAttribute('aria-hidden', 'true');
   }
-  function measureLetterTravel(){
-    const source=letter.getBoundingClientRect();
-    const dest=focusCard.getBoundingClientRect();
-    const dx=source.left+source.width/2-dest.left-dest.width/2;
-    const dy=source.top+source.height/2-dest.top-dest.height/2;
-    focusCard.style.setProperty('--from-x',dx+'px');
-    focusCard.style.setProperty('--from-y',dy+'px');
-    focusCard.style.setProperty('--from-sx',String(source.width/Math.max(1,dest.width)));
-    focusCard.style.setProperty('--from-sy',String(source.height/Math.max(1,dest.height)));
-  }
-  function showLetterForward(){
-    spotlight.hidden=false;
-    measureLetterTravel();
-    opening.classList.add('is-zooming');
-    // The 2-second hold begins only after the forward animation has completed.
-    afterAnimation(focusCard,'letter-camera-forward',timing.zoom,()=>later(timing.letterHold,returnLetter));
-  }
-  function returnLetter(){
-    // Measure again in case the guest rotates their phone during the hold.
-    measureLetterTravel();
-    opening.classList.add('is-returning');
-    afterAnimation(focusCard,'letter-camera-back',timing.zoomBack,()=>{
-      // Swap back to the identical extracted paper before sliding it inside.
-      spotlight.hidden=true;
-      opening.classList.remove('is-returning','is-zooming');
-      later(timing.tuckPause,()=>{
-        opening.classList.add('is-tucking');
-        later(timing.tuck,()=>{
-          opening.classList.add('is-folding');
-          later(timing.fold,()=>{
-            opening.classList.add('is-sealed');
-            later(timing.seal,()=>{
-              opening.classList.add('is-royal-transition');
-              later(timing.gold,showCurtains);
-            });
-          });
-        });
+
+  /* --------------------------------------------------------------------------
+   * 5. LENIS SMOOTH SCROLL + PROGRESS BAR + BACK TO TOP
+   * -------------------------------------------------------------------------- */
+  function initLenisAndScroll() {
+    const progressBar = qs('#scrollProgressBar');
+    const backToTop = qs('#backToTopBtn');
+
+    if (window.Lenis && !reducedMotion) {
+      lenis = new window.Lenis({
+        duration: 1.15,
+        easing: t => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+        smoothWheel: true,
+        touchMultiplier: 1.4
+      });
+      if (window.gsap && window.ScrollTrigger) {
+        lenis.on('scroll', window.ScrollTrigger.update);
+        window.gsap.ticker.add(time => lenis.raf(time * 1000));
+        window.gsap.ticker.lagSmoothing(0);
+      } else {
+        function raf(time) { lenis.raf(time); requestAnimationFrame(raf); }
+        requestAnimationFrame(raf);
+      }
+    }
+
+    // Smooth anchor navigation
+    qsa('a[href^="#"]').forEach(link => {
+      link.addEventListener('click', e => {
+        const id = link.getAttribute('href');
+        if (!id || id === '#') return;
+        const target = qs(id);
+        if (!target) return;
+        e.preventDefault();
+        if (autoScrollStop) autoScrollStop();
+        if (lenis) lenis.scrollTo(target, { offset: -8, duration: 1.25 });
+        else target.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth' });
       });
     });
+
+    backToTop?.addEventListener('click', () => {
+      if (lenis) lenis.scrollTo(0, { duration: 1.3 });
+      else window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
+    });
+
+    function onScroll() {
+      const scrollTop = window.scrollY || document.documentElement.scrollTop;
+      const docHeight = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      const pct = Math.min(100, Math.max(0, (scrollTop / docHeight) * 100));
+      if (progressBar) progressBar.style.width = `${pct}%`;
+      if (backToTop) backToTop.hidden = scrollTop < 380;
+    }
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
   }
-  function showCurtains(){
-    window.scrollTo({top:0,behavior:'instant'});
-    curtains.hidden=false;
-    opening.classList.add('is-leaving');
-    later(timing.coverFade,()=>{
-      opening.hidden=true;spotlight.hidden=true;
-      revealMain();
-      requestAnimationFrame(()=>requestAnimationFrame(()=>{
-        later(timing.curtainHold,()=>{
-          hero.classList.add('is-revealed');curtains.classList.add('part');
-          later(timing.curtainDuration,release);
-        });
-      }));
+
+  /* --------------------------------------------------------------------------
+   * 6. HERO LETTER-BY-LETTER SPLIT & GSAP CINEMATIC TIMELINE
+   * -------------------------------------------------------------------------- */
+  function splitHeroNames() {
+    qsa('[data-split="true"]').forEach(el => {
+      if (el.dataset.didSplit) return;
+      const text = el.textContent.trim();
+      el.innerHTML = text.split('').map(ch =>
+        `<span class="char">${ch === ' ' ? '&nbsp;' : ch}</span>`
+      ).join('');
+      el.dataset.didSplit = 'true';
     });
   }
-  function openInvitation(){
-    if(opened)return;
-    opened=true;openButton.disabled=true;envelopeTap.disabled=true;
-    // Must be synchronous with the guest's gesture for mobile autoplay policy.
-    document.dispatchEvent(new Event('invitation:opened'));
-    if(reduced.matches){window.scrollTo({top:0,behavior:'instant'});release();return;}
-    opening.classList.add('is-opening');
-    later(timing.extract,showLetterForward);
-    // Safety release, even if the tab suspends frame callbacks.
-    setTimeout(release,16000);
+
+  function playHeroTimeline() {
+    splitHeroNames();
+    if (!window.gsap || reducedMotion) return;
+
+    const tl = window.gsap.timeline({ defaults: { ease: 'power3.out' } });
+    tl.from('.hero-ornament', { opacity: 0, y: -14, duration: 0.7 })
+      .from('.hero-eyebrow', { opacity: 0, y: 12, duration: 0.65 }, '-=0.45')
+      .from('.hero-names-split .char', {
+        opacity: 0,
+        y: 28,
+        rotateX: -35,
+        stagger: 0.055,
+        duration: 0.85,
+        ease: 'power3.out'
+      }, '-=0.35')
+      .from('.hero-names-split .amp', { opacity: 0, scale: 0.75, duration: 0.7 }, '-=0.65')
+      .from('.hero-divider', { scaleX: 0, opacity: 0, duration: 0.8, ease: 'power2.out' }, '-=0.5')
+      .from('.hero-date', { opacity: 0, y: 16, duration: 0.75 }, '-=0.45')
+      .from('.hero-invite', { opacity: 0, y: 14, duration: 0.7 }, '-=0.45')
+      .from('.hero-cta-btn', { opacity: 0, y: 16, duration: 0.7 }, '-=0.35');
   }
-  // The cover is visible in the original HTML, before this script runs.
-  // On every initial URL (including a deep link), start at the invitation envelope.
-  opening.hidden=false;curtains.hidden=reduced.matches;
-  main.setAttribute('inert','');main.setAttribute('aria-hidden','true');
-  document.body.classList.add('invitation-locked');
-  openButton.addEventListener('click',openInvitation);
-  envelopeTap.addEventListener('click',openInvitation);
-  opening.addEventListener('keydown',e=>{
-    if(e.key==='Escape')openInvitation();
-    if(e.key==='Tab'){
-      e.preventDefault();
-      if(!opened){
-        const target=document.activeElement===envelopeTap?openButton:envelopeTap;
-        target.focus({preventScroll:true});
-      }
-    }
-  });
-  if(!window.matchMedia('(pointer: coarse)').matches)openButton.focus({preventScroll:true});
-  function startScrollEffects(){
-  if('IntersectionObserver' in window&&!reduced.matches){
-    const mediaObserver=new IntersectionObserver(entries=>{
-      for(const entry of entries){
-        if(entry.isIntersecting)entry.target.classList.remove('motion-offscreen');
-        else entry.target.classList.add('motion-offscreen');
-      }
-    },{rootMargin:'160px 0px',threshold:0});
-    document.querySelectorAll('#invitation .chapter').forEach(section=>mediaObserver.observe(section));
-  }
-  if('IntersectionObserver'in window&&!reduced.matches){
-    const observer=new IntersectionObserver(entries=>{
-      for(const entry of entries){
-        if(!entry.isIntersecting)continue;
-        entry.target.classList.add('entered');observer.unobserve(entry.target);
-      }
-    },{threshold:.12});
-    document.querySelectorAll('[data-animate]').forEach(el=>observer.observe(el));
-  }
-  // The parchment is fully readable by default. Only a one-time, finite animation
-  // masks it when the guest actually arrives at the scroll.
-  if('IntersectionObserver' in window && !reduced.matches){
-    const royalScroll=document.querySelector('[data-royal-scroll]');
-    if(royalScroll){
-      const scrollObserver=new IntersectionObserver(entries=>{
-        for(const entry of entries){
-          if(!entry.isIntersecting)continue;
-          scrollObserver.unobserve(entry.target);
-          const sheet=entry.target.querySelector?.('.scroll-sheet');
-          if(sheet)entry.target.style.setProperty('--sheet-travel',Math.max(0,sheet.getBoundingClientRect().height-9)+'px');
-          entry.target.classList.add('is-unrolling');
-          // Remove the temporary animation state even if animationend does not fire.
-          setTimeout(()=>entry.target.classList.remove('is-unrolling'),2100);
+
+  /* --------------------------------------------------------------------------
+   * 7. SCROLL-TRIGGERED ANIMATIONS (GSAP + SCROLLTRIGGER + FALLBACKS)
+   * -------------------------------------------------------------------------- */
+  function initScrollAnimations() {
+    // Also mark legacy [data-animate] elements cleanly
+    if ('IntersectionObserver' in window) {
+      const obs = new IntersectionObserver(entries => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('entered');
+            obs.unobserve(entry.target);
+          }
         }
-      },{threshold:.07,rootMargin:'0px 0px -5% 0px'});
-      scrollObserver.observe(royalScroll);
-    }
-  }
-  }
-  const date=Date.parse('2027-01-28T19:00:00+05:30');
-  function tick(){
-    const remaining=Math.max(0,Math.floor((date-Date.now())/1000));
-    const parts={days:Math.floor(remaining/86400),hours:Math.floor(remaining/3600)%24,minutes:Math.floor(remaining/60)%60,seconds:remaining%60};
-    for(const[id,value]of Object.entries(parts)){
-      const digit=document.getElementById(id);
-      const next=String(value).padStart(2,'0');
-      if(digit.textContent!==next){
-        const previous=digit.textContent;
-        digit.textContent=next;
-        if(released&&previous&&previous!=='—'&&!reduced.matches&&typeof digit.animate==='function'){
-          digit.animate([{transform:'translateY(-4px) scaleY(.92)',opacity:.70},{transform:'translateY(0) scaleY(1)',opacity:1}],{duration:360,easing:'cubic-bezier(.18,.75,.23,1)'});
-        }
+      }, { threshold: 0.12 });
+      qsa('[data-animate]').forEach(el => obs.observe(el));
+
+      // Royal scroll unroll animation
+      const royalScroll = qs('[data-royal-scroll]');
+      if (royalScroll && !reducedMotion) {
+        const scrollObs = new IntersectionObserver(entries => {
+          for (const entry of entries) {
+            if (!entry.isIntersecting) continue;
+            scrollObs.unobserve(entry.target);
+            entry.target.classList.add('is-unrolling');
+            setTimeout(() => entry.target.classList.remove('is-unrolling'), 2100);
+          }
+        }, { threshold: 0.1 });
+        scrollObs.observe(royalScroll);
+      }
+
+      // Closing night palace fireworks (triggered ONCE on viewport entry)
+      const nightSection = qs('#finale');
+      if (nightSection) {
+        let fireworksFired = false;
+        const fwObs = new IntersectionObserver(entries => {
+          for (const entry of entries) {
+            if (entry.isIntersecting && !fireworksFired) {
+              fireworksFired = true;
+              fwObs.unobserve(nightSection);
+              if (!reducedMotion) triggerRoyalFireworks();
+            }
+          }
+        }, { threshold: 0.25 });
+        fwObs.observe(nightSection);
       }
     }
-    if(remaining===0)document.getElementById('count-title').textContent='Our wedding date has arrived';
+
+    if (!window.gsap || !window.ScrollTrigger || reducedMotion) return;
+    window.gsap.registerPlugin(window.ScrollTrigger);
+    const gsap = window.gsap;
+
+    // Hero subtle multi-layer parallax (desktop only for silky mobile perf)
+    if (!isMobile) {
+      qsa('#home [data-parallax]').forEach(el => {
+        const speed = parseFloat(el.dataset.parallax) || 0.1;
+        gsap.to(el, {
+          yPercent: speed * 100,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: '#home',
+            start: 'top top',
+            end: 'bottom top',
+            scrub: true
+          }
+        });
+      });
+    }
+
+    // Ganesh Vandana line-by-line reveal
+    gsap.from('#ganesh-vandana .ganesh-visual', {
+      opacity: 0,
+      scale: 0.9,
+      duration: 1.15,
+      ease: 'power2.out',
+      scrollTrigger: { trigger: '#ganesh-vandana', start: 'top 78%', once: true }
+    });
+    gsap.from('#ganesh-vandana .reveal-line', {
+      opacity: 0,
+      y: 22,
+      stagger: 0.22,
+      duration: 0.95,
+      ease: 'power2.out',
+      scrollTrigger: { trigger: '#ganesh-vandana', start: 'top 72%', once: true }
+    });
+
+    // Royal scroll cards opposite slide-in + schedule row stagger
+    gsap.from('.scroll-card-left', {
+      opacity: 0, x: -34, duration: 0.95, ease: 'power2.out',
+      scrollTrigger: { trigger: '#family .family-names', start: 'top 80%', once: true }
+    });
+    gsap.from('.scroll-card-right', {
+      opacity: 0, x: 34, duration: 0.95, ease: 'power2.out',
+      scrollTrigger: { trigger: '#family .family-names', start: 'top 80%', once: true }
+    });
+    gsap.from('.sched-row', {
+      opacity: 0, y: 14, stagger: 0.18, duration: 0.7, ease: 'power2.out',
+      scrollTrigger: { trigger: '.wedding-schedule', start: 'top 82%', once: true }
+    });
+
+    // Bride & Groom Intro symmetrical arches (Groom left facing right, Bride right facing left)
+    gsap.from('#groomCard', {
+      opacity: 0, x: -45, duration: 1.05, ease: 'power3.out',
+      scrollTrigger: { trigger: '#coupleArches', start: 'top 80%', once: true }
+    });
+    gsap.from('#brideCard', {
+      opacity: 0, x: 45, duration: 1.05, ease: 'power3.out',
+      scrollTrigger: { trigger: '#coupleArches', start: 'top 80%', once: true }
+    });
+
+    // Confirmed wedding festivities staggered reveal
+    gsap.from('.festivity-royal-card', {
+      opacity: 0, y: 30, stagger: 0.18, duration: 0.9, ease: 'power2.out',
+      scrollTrigger: { trigger: '#confirmedEventsGrid', start: 'top 82%', once: true }
+    });
+
+    // Animated timeline golden connecting line
+    const tlLine = qs('#timelineProgress');
+    if (tlLine) {
+      gsap.to(tlLine, {
+        scaleY: 1,
+        ease: 'none',
+        scrollTrigger: {
+          trigger: '#royalTimeline',
+          start: 'top 75%',
+          end: 'bottom 68%',
+          scrub: 0.5
+        }
+      });
+    }
+    qsa('.timeline-row').forEach(row => {
+      const card = qs('.timeline-item', row);
+      const art = qs('.timeline-art', row);
+      const marker = qs('.timeline-marker', row);
+      const cardIsLeft = card?.classList.contains('left');
+
+      const tlRow = gsap.timeline({
+        scrollTrigger: { trigger: row, start: 'top 82%', once: true }
+      });
+
+      if (marker) {
+        tlRow.from(marker, {
+          opacity: 0, scale: 0.55, duration: 0.6, ease: 'back.out(1.6)'
+        }, 0);
+      }
+      if (card) {
+        tlRow.from(card, {
+          opacity: 0,
+          x: isMobile ? 22 : (cardIsLeft ? -42 : 42),
+          duration: 0.9,
+          ease: 'power3.out'
+        }, 0.08);
+        tlRow.from(qsa('.timeline-card > *', card), {
+          opacity: 0, y: 12, stagger: 0.09, duration: 0.55, ease: 'power2.out'
+        }, 0.25);
+      }
+      if (art) {
+        tlRow.from(art, {
+          opacity: 0,
+          x: isMobile ? 0 : (cardIsLeft ? 48 : -48),
+          y: isMobile ? 20 : 0,
+          scale: 0.92,
+          duration: 1.05,
+          ease: 'power3.out'
+        }, 0.14);
+      }
+
+      // Lightweight parallax movement on desktop only
+      if (!isMobile) {
+        const frame = qs('[data-tl-parallax]', row);
+        if (frame) {
+          const shift = parseFloat(frame.dataset.tlParallax) || 16;
+          gsap.fromTo(frame,
+            { y: -shift },
+            {
+              y: shift,
+              ease: 'none',
+              scrollTrigger: {
+                trigger: row,
+                start: 'top bottom',
+                end: 'bottom top',
+                scrub: 0.6
+              }
+            }
+          );
+        }
+      }
+    });
+
+    // RSVP card reveal
+    gsap.from('.rsvp-card', {
+      opacity: 0, y: 28, duration: 0.95, ease: 'power2.out',
+      scrollTrigger: { trigger: '#rsvp', start: 'top 80%', once: true }
+    });
+
+    // Family Blessings Hindi lines
+    gsap.from('#blessings .blessings-line, #blessings .elder-pill', {
+      opacity: 0, y: 20, stagger: 0.16, duration: 0.85, ease: 'power2.out',
+      scrollTrigger: { trigger: '#blessings', start: 'top 80%', once: true }
+    });
+
+    // Host contact cards
+    gsap.from('.contact-card', {
+      opacity: 0, y: 22, stagger: 0.15, duration: 0.85, ease: 'power2.out',
+      scrollTrigger: { trigger: '.host-contacts-grid', start: 'top 85%', once: true }
+    });
+
+    // Night finale cinematic reveal
+    gsap.from('#finale .night-content > *', {
+      opacity: 0, y: 24, stagger: 0.16, duration: 1.0, ease: 'power2.out',
+      scrollTrigger: { trigger: '#finale', start: 'top 74%', once: true }
+    });
   }
-  tick();setInterval(tick,1000);
-  if(!reduced.matches){
-    const layer=document.querySelector('#petals');
-    const mobile=window.innerWidth<768||window.matchMedia('(pointer: coarse) and (max-height: 540px)').matches;
-    const count=mobile?(window.innerWidth<=480?10:12):30;
-    for(let i=0;i<count;i++){
-      const petal=document.createElement('span');petal.className='petal';
+
+  /* --------------------------------------------------------------------------
+   * 8. GLOBAL FALLING PETALS & HERO GOLDEN DUST PARTICLES
+   * -------------------------------------------------------------------------- */
+  function initGlobalParticles() {
+    const layer = qs('#petals');
+    if (!layer || reducedMotion || layer.children.length > 0) return;
+    const count = isMobile ? 10 : 24;
+    for (let i = 0; i < count; i++) {
+      const petal = document.createElement('span');
+      petal.className = 'petal';
       petal.append(document.createElement('i'));
-      const size=9+(i*7%16);
-      petal.style.setProperty('--left',((i*37.73)%100)+'%');
-      petal.style.setProperty('--size',size+'px');
-      petal.style.setProperty('--duration',(9+(i*3.7%10))+'s');
-      petal.style.setProperty('--delay',(-i*.92)+'s');
-      petal.style.setProperty('--drift',((i%2?1:-1)*(25+(i*17%110)))+'px');
-      petal.style.setProperty('--spin',(3.4+(i*1.2%5))+'s');
-      petal.style.setProperty('--opacity',String(.44+(i*13%30)/100));
+      const size = 9 + (i * 7 % 14);
+      petal.style.setProperty('--left', `${(i * 37.73) % 100}%`);
+      petal.style.setProperty('--size', `${size}px`);
+      petal.style.setProperty('--duration', `${9 + (i * 3.7 % 6)}s`);
+      petal.style.setProperty('--delay', `${-i * 0.9}s`);
+      petal.style.setProperty('--drift', `${(i % 2 ? 1 : -1) * (24 + (i * 17 % 90))}px`);
+      petal.style.setProperty('--spin', `${3.5 + (i * 1.1 % 4.5)}s`);
+      petal.style.setProperty('--opacity', String(0.38 + (i * 13 % 26) / 100));
       layer.append(petal);
     }
-    for(let i=0;i<(mobile?4:8);i++){
-      const spark=document.createElement('span');spark.className='spark';spark.textContent='✦';
-      spark.style.setProperty('--left',(i%2?94:3)+'%');spark.style.setProperty('--top',(i*13%90+5)+'%');spark.style.setProperty('--delay',(-i*.57)+'s');layer.append(spark);
+  }
+
+  function initHeroDust() {
+    const canvas = qs('#heroDustCanvas');
+    const hero = qs('#home');
+    if (!canvas || !hero || reducedMotion) return;
+    const ctx = canvas.getContext('2d');
+    let w = 0, h = 0, active = true;
+
+    function resize() {
+      w = canvas.width = hero.clientWidth;
+      h = canvas.height = hero.clientHeight;
     }
-  }
-})();
+    resize();
+    window.addEventListener('resize', resize, { passive: true });
 
+    const count = isMobile ? 18 : 38;
+    const specks = Array.from({ length: count }, () => ({
+      x: Math.random() * w,
+      y: Math.random() * h,
+      r: 0.9 + Math.random() * 2.1,
+      vy: -0.18 - Math.random() * 0.35,
+      vx: (Math.random() - 0.5) * 0.25,
+      a: 0.25 + Math.random() * 0.55
+    }));
 
-;(() => {
-  'use strict';
-  const audio=document.getElementById('weddingMusic');
-  const dock=document.getElementById('musicDock');
-  const button=document.getElementById('musicToggle');
-  const label=document.getElementById('musicLabel');
-  const status=document.getElementById('musicStatus');
-  if(!audio||!dock||!button||!label||!status)return;
-  // Music preference and real playback are independent. Browser-policy
-  // blocking, buffering or a system interruption must not switch it OFF.
-  let enabled=true,playing=!audio.paused,error=false,requestId=0;
-  function paint(){
-    button.classList[enabled?'add':'remove']('is-enabled');
-    button.classList[playing&&enabled?'add':'remove']('is-playing');
-    button.setAttribute('aria-pressed',String(enabled));
-    button.setAttribute('aria-label',enabled?'Turn wedding music off':'Turn wedding music on');
-    label.textContent=enabled?'Music on':'Music off';
-    status.hidden=!enabled||playing||!error;
-    status.textContent='Music unavailable';
-  }
-  function requestPlay(){
-    if(!enabled||!audio.paused)return;
-    const id=++requestId;
-    error=false;
-    try{
-      const pending=audio.play();
-      if(pending&&typeof pending.catch==='function')pending.catch(err=>{
-        if(id!==requestId||!enabled)return;
-        playing=false;
-        error=err?.name==='NotSupportedError';
-
-        paint();
-      });
-    }catch(err){
-      if(id===requestId&&enabled){playing=false;paint()}
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(entries => { active = entries[0].isIntersecting; }).observe(hero);
     }
-  }
-  function firstGesture(event){
-    if(!enabled||!audio.paused)return;
-    if(event?.target&&button.contains(event.target))return;
-    requestPlay();
-  }
-  audio.addEventListener('playing',()=>{
-    if(!enabled){audio.pause();return}
-    playing=true;error=false;paint();
-  });
-  audio.addEventListener('pause',()=>{playing=false;paint()});
-  audio.addEventListener('ended',()=>{playing=false;paint();if(enabled)requestPlay()});
-  audio.addEventListener('error',()=>{playing=false;error=true;paint()});
-  button.addEventListener('click',()=>{
-    enabled=!enabled;
-    ++requestId;
-    error=false;
-    if(enabled){
-      audio.autoplay=true;requestPlay();
-    }else{
-      audio.autoplay=false;audio.pause();playing=false;
+
+    function loop() {
+      if (active) {
+        ctx.clearRect(0, 0, w, h);
+        for (const s of specks) {
+          s.x += s.vx;
+          s.y += s.vy;
+          if (s.y < -10) { s.y = h + 10; s.x = Math.random() * w; }
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(232, 198, 118, ${s.a})`;
+          ctx.fill();
+        }
+      }
+      requestAnimationFrame(loop);
     }
-    paint();
-  });
-  // A completed touch gesture can unlock audio before the subsequent click.
-  document.addEventListener('touchend',firstGesture,{capture:true,passive:true});
-  document.addEventListener('click',firstGesture,true);
-  document.addEventListener('keydown',event=>{
-    if(event.key==='Enter'||event.key===' ')firstGesture(event);
-  },true);
-  document.addEventListener('invitation:opened',()=>{if(enabled)requestPlay()},{once:true});
-  document.addEventListener('visibilitychange',()=>{
-    if(document.visibilityState==='visible'&&enabled)requestPlay();
-  });
-  dock.hidden=false;
-  paint();
-  requestPlay(); // Immediately, before any envelope interaction, where permitted.
-})();
+    requestAnimationFrame(loop);
+  }
 
-
-;(() => {
-  'use strict';
-  const dock=document.getElementById('autoScrollDock');
-  const button=document.getElementById('autoScrollToggle');
-  const icon=document.getElementById('autoScrollIcon');
-  const label=document.getElementById('autoScrollLabel');
-  if(!dock||!button||!icon||!label)return;
-
-  const TOTAL_DURATION_MS=20000;
-  const START_DELAY_MS=500;
-  const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
-  const musicDock=document.getElementById('musicDock');
-
-  let running=false;
-  let rafId=0;
-  let delayTimer=0;
-  let startTime=0;
-  let startY=0;
-  let runDuration=TOTAL_DURATION_MS;
-  let lastSetY=0;
-  let hiddenAt=0;
-
-  function getMaxScroll(){
-    return Math.max(0,document.documentElement.scrollHeight-window.innerHeight);
-  }
-  function isAtBottom(){
-    const max=getMaxScroll();
-    return max>0&&window.scrollY>=max-2;
-  }
-  function jumpTo(y){
-    try{
-      window.scrollTo({top:y,behavior:'instant'});
-    }catch{
-      window.scrollTo(0,y);
-    }
-  }
-  // Steady reading pace across the page with a gentle 5% ramp at start and end.
-  function easeProgress(t){
-    const ramp=0.05;
-    if(t<=0)return 0;
-    if(t>=1)return 1;
-    const area=1-ramp;
-    if(t<ramp)return (t*t/(2*ramp))/area;
-    if(t>1-ramp){
-      const d=1-t;
-      return 1-(d*d/(2*ramp))/area;
-    }
-    return (t-ramp/2)/area;
-  }
-  function paint(){
-    button.classList[running?'add':'remove']('is-active');
-    button.setAttribute('aria-pressed',String(running));
-    if(running){
-      icon.textContent='';
-      label.textContent='Pause scroll';
-      button.setAttribute('aria-label','Pause auto scroll');
-    }else if(isAtBottom()){
-      icon.textContent='↻';
-      label.textContent='Scroll again';
-      button.setAttribute('aria-label','Restart auto scroll from top');
-    }else{
-      icon.textContent='↓';
-      label.textContent='Auto scroll';
-      button.setAttribute('aria-label','Start auto scroll');
-    }
-  }
-  function stop(){
-    if(delayTimer){clearTimeout(delayTimer);delayTimer=0;}
-    if(rafId){cancelAnimationFrame(rafId);rafId=0;}
-    hiddenAt=0;
-    running=false;
-    paint();
-  }
-  function step(now){
-    if(!running)return;
-    const max=getMaxScroll();
-    if(max<=0){stop();return;}
-    // Pause automatically if the user jumped or dragged the scrollbar manually.
-    if(Math.abs(window.scrollY-lastSetY)>12){
-      stop();
+  /* --------------------------------------------------------------------------
+   * 9. CONTROLLED GOLDEN FIREWORKS (ONCE ON CLOSING SECTION ENTRY)
+   * -------------------------------------------------------------------------- */
+  function triggerRoyalFireworks() {
+    if (typeof window.confetti === 'function') {
+      const colors = ['#f5dc97', '#c99c4e', '#fff6dc', '#e8a2b9'];
+      const bursts = isMobile ? 2 : 3;
+      for (let i = 0; i < bursts; i++) {
+        setTimeout(() => {
+          window.confetti({
+            particleCount: isMobile ? 28 : 48,
+            spread: 72,
+            startVelocity: 30,
+            gravity: 0.65,
+            ticks: 190,
+            origin: { x: 0.25 + i * 0.25, y: 0.28 + (i % 2) * 0.08 },
+            colors,
+            disableForReducedMotion: true
+          });
+        }, i * 520);
+      }
       return;
     }
-    const elapsed=Math.max(0,now-startTime);
-    const t=Math.min(1,elapsed/runDuration);
-    const eased=easeProgress(t);
-    const nextY=startY+(max-startY)*eased;
-    lastSetY=nextY;
-    jumpTo(nextY);
-    if(t>=1){
-      stop();
-      return;
+
+    // Lightweight canvas fallback
+    const canvas = qs('#fireworksCanvas');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const w = (canvas.width = canvas.clientWidth);
+    const h = (canvas.height = canvas.clientHeight);
+    const sparks = Array.from({ length: 60 }, (_, i) => {
+      const angle = (Math.PI * 2 * i) / 60;
+      const speed = 1.6 + Math.random() * 2.8;
+      return { x: w / 2, y: h * 0.28, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, life: 1 };
+    });
+    function draw() {
+      ctx.clearRect(0, 0, w, h);
+      let alive = false;
+      for (const s of sparks) {
+        s.x += s.vx; s.y += s.vy; s.vy += 0.04; s.life -= 0.015;
+        if (s.life > 0) {
+          alive = true;
+          ctx.fillStyle = `rgba(245, 214, 130, ${s.life})`;
+          ctx.beginPath(); ctx.arc(s.x, s.y, 2.2, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+      if (alive) requestAnimationFrame(draw);
+      else ctx.clearRect(0, 0, w, h);
     }
-    rafId=requestAnimationFrame(step);
-  }
-  function start(fromTop){
-    stop();
-    const max=getMaxScroll();
-    if(max<=0)return;
-    if(fromTop||isAtBottom()){
-      jumpTo(0);
-      startY=0;
-      runDuration=TOTAL_DURATION_MS;
-    }else{
-      startY=window.scrollY;
-      const ratio=Math.max(0.05,(max-startY)/max);
-      runDuration=Math.max(1000,Math.round(TOTAL_DURATION_MS*ratio));
-    }
-    lastSetY=startY;
-    startTime=performance.now();
-    running=true;
-    paint();
-    rafId=requestAnimationFrame(step);
-  }
-  function isControlTarget(target){
-    return Boolean(target&&(dock.contains(target)||(musicDock&&musicDock.contains(target))));
-  }
-  function onUserInterrupt(event){
-    if(!running&&!delayTimer)return;
-    if(isControlTarget(event?.target))return;
-    stop();
+    requestAnimationFrame(draw);
   }
 
-  button.addEventListener('click',()=>{
-    if(running){
-      stop();
-    }else{
-      start(isAtBottom());
-    }
-  });
-  window.addEventListener('wheel',onUserInterrupt,{passive:true});
-  window.addEventListener('touchstart',onUserInterrupt,{passive:true});
-  document.addEventListener('keydown',event=>{
-    if(!running&&!delayTimer)return;
-    if(event.key==='ArrowDown'||event.key==='ArrowUp'||event.key==='PageDown'||event.key==='PageUp'||event.key==='Home'||event.key==='End'||event.key===' '){
-      if(!isControlTarget(event.target))stop();
-    }
-  });
-  document.addEventListener('click',event=>{
-    if(!running&&!delayTimer)return;
-    if(isControlTarget(event.target))return;
-    if(event.target?.closest?.('a[href]'))stop();
-  });
-  document.addEventListener('visibilitychange',()=>{
-    if(!running)return;
-    if(document.visibilityState==='hidden'){
-      hiddenAt=performance.now();
-    }else if(hiddenAt){
-      startTime+=performance.now()-hiddenAt;
-      hiddenAt=0;
-    }
-  });
-  let scrollSyncTimer=0;
-  window.addEventListener('scroll',()=>{
-    if(running||scrollSyncTimer)return;
-    scrollSyncTimer=setTimeout(()=>{scrollSyncTimer=0;paint();},120);
-  },{passive:true});
+  /* --------------------------------------------------------------------------
+   * 10. LIVE COUNTDOWN (NEVER NEGATIVE, FLIP ANIMATION, ZERO CELEBRATION)
+   * -------------------------------------------------------------------------- */
+  function initCountdown() {
+    const targetMs = Date.parse(CONFIG.weddingDateISO || '2027-01-28T19:00:00+05:30');
+    const titleEl = qs('#count-title');
+    const celebEl = qs('#countdownCelebration');
 
-  document.addEventListener('invitation:revealed',()=>{
-    dock.hidden=false;
+    function tick() {
+      const diffSec = Math.max(0, Math.floor((targetMs - Date.now()) / 1000));
+      const parts = {
+        days: Math.floor(diffSec / 86400),
+        hours: Math.floor(diffSec / 3600) % 24,
+        minutes: Math.floor(diffSec / 60) % 60,
+        seconds: diffSec % 60
+      };
+      for (const [id, val] of Object.entries(parts)) {
+        const el = qs(`#${id}`);
+        if (!el) continue;
+        const next = String(val).padStart(2, '0');
+        if (el.textContent !== next) {
+          el.textContent = next;
+          if (!reducedMotion && typeof el.animate === 'function') {
+            el.animate(
+              [{ transform: 'perspective(300px) rotateX(-55deg)', opacity: 0.45 }, { transform: 'perspective(300px) rotateX(0deg)', opacity: 1 }],
+              { duration: 420, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+            );
+          }
+        }
+      }
+      if (diffSec === 0) {
+        if (titleEl) titleEl.textContent = 'The Auspicious Moment Has Arrived';
+        if (celebEl) celebEl.hidden = false;
+      }
+    }
+    tick();
+    setInterval(tick, 1000);
+  }
+
+  /* --------------------------------------------------------------------------
+   * 11. INTERACTIVE ACTIONS (RSVP WhatsApp, Copy Address, .ICS, Share)
+   * -------------------------------------------------------------------------- */
+  function initActions() {
+    // Copy Address
+    qs('#copyAddressBtn')?.addEventListener('click', () => {
+      const addr = CONFIG.venue?.fullAddress || 'Bajwa Farm House, Shahpur Tigri, Buddhi Vihar, Sector 12, Moradabad, Uttar Pradesh 244103';
+      navigator.clipboard?.writeText(addr)
+        .then(() => showToast('Venue address copied to clipboard'))
+        .catch(() => showToast('Please copy the address manually'));
+    });
+
+    // Download .ics Calendar Event
+    qs('#downloadIcsBtn')?.addEventListener('click', () => {
+      const c = CONFIG.calendarEvent || {};
+      const ics = [
+        'BEGIN:VCALENDAR',
+        'VERSION:2.0',
+        'PRODID:-//Sonali Weds Suraj//Royal Wedding//EN',
+        'BEGIN:VEVENT',
+        `DTSTART:${c.startUTC || '20270128T133000Z'}`,
+        `DTEND:${c.endUTC || '20270128T203000Z'}`,
+        `SUMMARY:${c.title || 'Sonali Weds Suraj Wedding'}`,
+        `LOCATION:${c.location || 'Bajwa Farm House, Moradabad'}`,
+        `DESCRIPTION:${(c.description || '').replace(/\n/g, '\\n')}`,
+        'END:VEVENT',
+        'END:VCALENDAR'
+      ].join('\r\n');
+      const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'Sonali-Weds-Suraj-Wedding.ics';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast('Calendar invite downloaded (.ics)');
+    });
+
+    // RSVP WhatsApp Form (honest hand-off — no false success state)
+    const rsvpForm = qs('#rsvpForm');
+    rsvpForm?.addEventListener('submit', e => {
+      e.preventDefault();
+      const nameInput = qs('#guestName');
+      const nameErr = qs('#guestNameError');
+      const name = nameInput?.value.trim() || '';
+      if (!name) {
+        if (nameErr) nameErr.textContent = 'Please enter your name before continuing.';
+        nameInput?.focus();
+        return;
+      }
+      if (nameErr) nameErr.textContent = '';
+
+      const attendance = qs('#attendance')?.value || 'Joyfully Attending';
+      const guests = qs('#guestCount')?.value || '1';
+      const wishes = qs('#weddingWishes')?.value.trim();
+
+      const lines = [
+        'Namaste! Wedding RSVP — Sonali Weds Suraj',
+        '',
+        `Name: ${name}`,
+        `Response: ${attendance}`,
+        attendance.includes('Unable') ? '' : `Number of Guests: ${guests}`,
+        wishes ? `Wishes: ${wishes}` : ''
+      ].filter(Boolean);
+
+      const waNum = CONFIG.rsvp?.whatsappNumber || '919359716648';
+      const waUrl = `https://wa.me/${waNum}?text=${encodeURIComponent(lines.join('\n'))}`;
+      showToast('Opening WhatsApp with your prepared RSVP message…', 3800);
+      window.open(waUrl, '_blank', 'noopener,noreferrer');
+    });
+
+    // Share Invitation & Copy Link
+    function shareInvitation() {
+      const shareData = {
+        title: CONFIG.share?.title || 'Sonali Weds Suraj – Royal Wedding Invitation',
+        text: CONFIG.share?.text || 'You are warmly invited to the wedding of Sonali & Suraj on 28 January 2027.',
+        url: window.location.href
+      };
+      if (navigator.share) {
+        navigator.share(shareData).catch(() => {});
+      } else {
+        navigator.clipboard?.writeText(window.location.href)
+          .then(() => showToast('Invitation link copied! Share it with loved ones.'))
+          .catch(() => showToast('Copy the URL from your browser address bar to share.'));
+      }
+    }
+
+    qs('#shareInviteBtn')?.addEventListener('click', shareInvitation);
+    qs('#floatShareBtn')?.addEventListener('click', shareInvitation);
+    qs('#copyLinkBtn')?.addEventListener('click', () => {
+      navigator.clipboard?.writeText(window.location.href)
+        .then(() => showToast('Invitation link copied to clipboard'))
+        .catch(() => showToast('Please copy the URL from your browser bar.'));
+    });
+  }
+
+  /* --------------------------------------------------------------------------
+   * 12. 50-SECOND SMOOTH AUTO SCROLL (AUTO-START, PAUSE ON USER INPUT)
+   * -------------------------------------------------------------------------- */
+  let autoScrollStop = null;
+  function initAutoScroll() {
+    const toggleBtn = qs('#autoScrollToggle');
+    const glyph = qs('#autoScrollGlyph');
+    const controls = qs('#floatingControls');
+    if (!toggleBtn || !glyph) return;
+
+    const TOTAL_MS = Number(CONFIG.autoScrollDurationMs) || 50000;
+    const START_DELAY_MS = 1000;
+
+    let running = false;
+    let rafId = 0;
+    let delayTimer = 0;
+    let startTime = 0;
+    let startY = 0;
+    let runDuration = TOTAL_MS;
+    let hiddenAt = 0;
+
+    function getScrollY() {
+      return window.scrollY || document.documentElement.scrollTop || 0;
+    }
+    function getMaxScroll() {
+      const docH = Math.max(
+        document.body ? document.body.scrollHeight : 0,
+        document.documentElement ? document.documentElement.scrollHeight : 0
+      );
+      return Math.max(0, docH - window.innerHeight);
+    }
+    function isAtBottom() {
+      const max = getMaxScroll();
+      return max > 0 && getScrollY() >= max - 4;
+    }
+    function jumpTo(y) {
+      if (lenis && typeof lenis.scrollTo === 'function') {
+        lenis.scrollTo(y, { immediate: true, force: true });
+      }
+      try { window.scrollTo({ top: y, behavior: 'instant' }); }
+      catch { window.scrollTo(0, y); }
+      if (window.ScrollTrigger && typeof window.ScrollTrigger.update === 'function') {
+        window.ScrollTrigger.update();
+      }
+    }
+    function easeProgress(t) {
+      const ramp = 0.04;
+      if (t <= 0) return 0;
+      if (t >= 1) return 1;
+      const area = 1 - ramp;
+      if (t < ramp) return (t * t / (2 * ramp)) / area;
+      if (t > 1 - ramp) {
+        const d = 1 - t;
+        return 1 - (d * d / (2 * ramp)) / area;
+      }
+      return (t - ramp / 2) / area;
+    }
+    function paint() {
+      toggleBtn.classList.toggle('is-active', running);
+      toggleBtn.setAttribute('aria-pressed', String(running));
+      if (running) {
+        glyph.textContent = '';
+        toggleBtn.setAttribute('aria-label', 'Pause auto scroll');
+        toggleBtn.setAttribute('title', 'Pause Auto Scroll');
+      } else if (isAtBottom()) {
+        glyph.textContent = '↻';
+        toggleBtn.setAttribute('aria-label', 'Restart 50-second auto scroll from top');
+        toggleBtn.setAttribute('title', 'Replay Auto Scroll (50s)');
+      } else {
+        glyph.textContent = '↓';
+        toggleBtn.setAttribute('aria-label', 'Start 50-second auto scroll');
+        toggleBtn.setAttribute('title', 'Start Auto Scroll (50s)');
+      }
+    }
+    function stop() {
+      if (delayTimer) { clearTimeout(delayTimer); delayTimer = 0; }
+      if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+      hiddenAt = 0;
+      running = false;
+      document.documentElement.classList.remove('is-auto-scrolling');
+      paint();
+    }
+    autoScrollStop = stop;
+
+    function step(now) {
+      if (!running) return;
+      const max = getMaxScroll();
+      if (max <= 0) { stop(); return; }
+      const elapsed = Math.max(0, now - startTime);
+      const t = Math.min(1, elapsed / runDuration);
+      const nextY = startY + (max - startY) * easeProgress(t);
+      jumpTo(nextY);
+      if (t >= 1) {
+        jumpTo(max); // Ensure we land cleanly at the very bottom of the closing section
+        stop();
+        return;
+      }
+      rafId = requestAnimationFrame(step);
+    }
+
+    function start(fromTop) {
+      stop();
+      const max = getMaxScroll();
+      if (max <= 0) return;
+      document.documentElement.classList.add('is-auto-scrolling');
+      if (fromTop || isAtBottom()) {
+        jumpTo(0);
+        startY = 0;
+        runDuration = TOTAL_MS;
+      } else {
+        startY = getScrollY();
+        const ratio = Math.max(0.05, (max - startY) / max);
+        runDuration = Math.max(1000, Math.round(TOTAL_MS * ratio));
+      }
+      startTime = performance.now();
+      running = true;
+      paint();
+      rafId = requestAnimationFrame(step);
+    }
+
+    function isControl(target) {
+      return Boolean(target && controls && controls.contains(target));
+    }
+    function onInterrupt(e) {
+      if (!running && !delayTimer) return;
+      if (isControl(e?.target)) return;
+      stop();
+    }
+
+    toggleBtn.addEventListener('click', () => {
+      if (running) stop();
+      else start(isAtBottom());
+    });
+    qs('#backToTopBtn')?.addEventListener('click', () => {
+      if (running || delayTimer) stop();
+    });
+    window.addEventListener('wheel', onInterrupt, { passive: true });
+    window.addEventListener('touchstart', onInterrupt, { passive: true });
+    // Pause if the guest grabs the browser scrollbar directly
+    window.addEventListener('pointerdown', e => {
+      if (!running && !delayTimer) return;
+      if (e.clientX >= document.documentElement.clientWidth) stop();
+    }, { passive: true });
+    document.addEventListener('keydown', e => {
+      if (!running && !delayTimer) return;
+      if (['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End', ' '].includes(e.key) && !isControl(e.target)) {
+        stop();
+      }
+    });
+    document.addEventListener('click', e => {
+      if (!running && !delayTimer) return;
+      if (isControl(e.target)) return;
+      if (e.target?.closest?.('a[href], input, select, textarea, button')) stop();
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (!running) return;
+      if (document.visibilityState === 'hidden') hiddenAt = performance.now();
+      else if (hiddenAt) { startTime += performance.now() - hiddenAt; hiddenAt = 0; }
+    });
+    window.addEventListener('scroll', () => {
+      if (!running) paint();
+    }, { passive: true });
+
     paint();
-    if(reduced.matches)return;
-    delayTimer=setTimeout(()=>{
-      delayTimer=0;
-      start(true);
-    },START_DELAY_MS);
-  },{once:true});
+    if (!reducedMotion) {
+      delayTimer = setTimeout(() => {
+        delayTimer = 0;
+        start(true);
+      }, START_DELAY_MS);
+    }
+  }
+
+  /* --------------------------------------------------------------------------
+   * INIT
+   * -------------------------------------------------------------------------- */
+  hydrateConfig();
+  initCountdown();
+  initActions();
 })();

@@ -1,0 +1,152 @@
+/* Centralized Wedding Configuration — Sonali Weds Suraj
+ * Edit this file to update unconfirmed pre-wedding details, add actual couple
+ * photographs, or enable the "Moments of Love" photo gallery.
+ */
+window.WEDDING_CONFIG = {
+  monogram: 'SS',
+  title: 'Sonali Weds Suraj',
+  tagline: 'Royal Wedding Invitation',
+  weddingDateISO: '2027-01-28T19:00:00+05:30',
+  weddingDateDisplay: 'Thursday, 28 January 2027',
+  weddingTimeDisplay: '7:00 PM IST',
+  autoScrollDurationMs: 50000, // 50-second smooth auto scroll from top to bottom
+  musicPath: 'assets/wedding-music.mp3',
+
+  couple: {
+    bride: {
+      firstName: 'Sonali',
+      fullName: 'Sonali Saini',
+      role: 'Bride',
+      lineage: 'Daughter of Late Smt. Saroj Devi & Shri Dinesh Kumar Saini.',
+      grandparents: 'Granddaughter of Late Smt. Murti Devi & Shri Gangaram Saini.',
+      note: 'Grace, warmth, and timeless charm — stepping into a beautiful new chapter surrounded by love and blessings.',
+      photo: '', // Add actual bride photo URL/path (e.g. 'assets/sonali.webp')
+      fallbackIllustration: 'assets/illustrated-couple.webp',
+      isIllustration: true
+    },
+    groom: {
+      firstName: 'Suraj',
+      fullName: 'Suraj Saini',
+      role: 'Groom',
+      lineage: 'Son of Shri Sompal Saini.',
+      grandparents: '',
+      note: 'Kindness, strength, and quiet devotion — beginning a lifelong journey of companionship and celebration.',
+      photo: '', // Add actual groom photo URL/path (e.g. 'assets/suraj.webp')
+      fallbackIllustration: 'assets/illustrated-couple.webp',
+      isIllustration: true
+    }
+  },
+
+  venue: {
+    name: 'Bajwa Farm House',
+    addressLine1: 'Shahpur Tigri, Buddhi Vihar, Sector 12',
+    addressLine2: 'Moradabad, Uttar Pradesh 244103',
+    fullAddress: 'Bajwa Farm House, Shahpur Tigri, Buddhi Vihar, Sector 12, Moradabad, Uttar Pradesh 244103',
+    mapsSearchUrl: 'https://www.google.com/maps/search/?api=1&query=Bajwa+Farm+House,+Shahpur+Tigri,+Buddhi+Vihar,+Sector+12,+Moradabad,+Uttar+Pradesh+244103',
+    mapsDirectionsUrl: 'https://www.google.com/maps/dir/?api=1&destination=Bajwa+Farm+House,+Shahpur+Tigri,+Buddhi+Vihar,+Sector+12,+Moradabad,+Uttar+Pradesh+244103'
+  },
+
+  rsvp: {
+    whatsappNumber: '919359716648',
+    displayNumber: '+91 9359716648'
+  },
+
+  hosts: {
+    primaryName: 'Shri Dinesh Kumar Saini',
+    contacts: [
+      { label: '9359716648', tel: '+919359716648', whatsapp: '919359716648' },
+      { label: '9410051028', tel: '+919410051028', whatsapp: '919410051028' },
+      { label: '9758444739', tel: '+919758444739', whatsapp: '919758444739' }
+    ]
+  },
+
+  confirmedEvents: [
+    {
+      id: 'barat',
+      title: 'Barat Welcome',
+      hindi: 'स्वागत बारात',
+      date: 'Thursday, 28 January 2027',
+      shortDate: '28 Jan 2027',
+      time: '7:00 PM',
+      venue: 'Bajwa Farm House, Moradabad',
+      description: 'An auspicious royal welcome as the groom arrives with family, music, and warm celebration.',
+      icon: 'brass-lamp'
+    },
+    {
+      id: 'dinner',
+      title: 'Wedding Dinner',
+      hindi: 'प्रीतिभोज',
+      date: 'Thursday, 28 January 2027',
+      shortDate: '28 Jan 2027',
+      time: '8:00 PM',
+      venue: 'Bajwa Farm House, Moradabad',
+      description: 'Join our families for a joyful feast under softly illuminated royal arches and floral decor.',
+      icon: 'lotus'
+    },
+    {
+      id: 'vidaai',
+      title: 'Vidaai Ceremony',
+      hindi: 'भीगी पलकें — तारों की छाँव में',
+      date: 'Friday, 29 January 2027',
+      shortDate: '29 Jan 2027',
+      time: 'Under the Stars',
+      venue: 'Bajwa Farm House, Moradabad',
+      description: 'A tender farewell filled with blessings, prayers, and love as a new journey begins.',
+      icon: 'crescent'
+    }
+  ],
+
+  /* Keep Haldi & Mehndi details unpublished until confirmed by the family.
+   * Set confirmed: true and fill in date, time, dressCode, and venue when finalized.
+   */
+  preWeddingEvents: [
+    {
+      id: 'haldi',
+      title: 'Haldi',
+      subtitle: 'Ceremony',
+      image: 'assets/haldi-roses.webp',
+      alt: 'Ornate gold bowl of haldi with pink roses and marigolds',
+      confirmed: false,
+      date: '',
+      time: '',
+      dressCode: '',
+      dressSwatch: '',
+      venue: ''
+    },
+    {
+      id: 'mehndi',
+      title: 'Mehndi',
+      subtitle: 'Ceremony',
+      image: 'assets/mehndi-tray.webp',
+      alt: 'Gold mehndi tray with green henna cones and floral decorations',
+      confirmed: false,
+      date: '',
+      time: '',
+      dressCode: '',
+      dressSwatch: '',
+      venue: ''
+    }
+  ],
+
+  /* Photo gallery stays hidden until actual couple photographs are added.
+   * To enable: set enabled: true and add objects like:
+   * { src: 'assets/photo-1.webp', caption: 'Engagement Moment', alt: 'Sonali and Suraj' }
+   */
+  gallery: {
+    enabled: false,
+    photos: []
+  },
+
+  calendarEvent: {
+    title: 'Sonali Weds Suraj — Royal Wedding Ceremony',
+    description: 'You are warmly invited to celebrate the wedding of Sonali Saini & Suraj Saini.\nBarat Welcome: 7:00 PM | Wedding Dinner: 8:00 PM\nVenue: Bajwa Farm House, Shahpur Tigri, Buddhi Vihar, Sector 12, Moradabad, Uttar Pradesh 244103',
+    location: 'Bajwa Farm House, Shahpur Tigri, Buddhi Vihar, Sector 12, Moradabad, Uttar Pradesh 244103',
+    startUTC: '20270128T133000Z', // 28 Jan 2027, 7:00 PM IST
+    endUTC: '20270128T203000Z'    // 29 Jan 2027, 2:00 AM IST
+  },
+
+  share: {
+    title: 'Sonali Weds Suraj – Royal Wedding Invitation',
+    text: 'With love & blessings, we invite you to celebrate the wedding of Sonali Saini & Suraj Saini on Thursday, 28 January 2027 at Bajwa Farm House, Moradabad.'
+  }
+};
