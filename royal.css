@@ -966,20 +966,20 @@ html.is-auto-scrolling {
   transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
 }
 /* Frame bride (face center ~57% x, 16% y) and groom (face center ~28% x, 12% y) cleanly from illustrated-couple.webp */
-.arch-img-bride {
+.chapter .arch-media .arch-img-bride {
   width: 260%;
   height: auto;
-  max-width: none;
+  max-width: none !important;
   left: -99.5%;
   top: -18%;
   object-fit: fill;
   transform-origin: 58% 22%;
   clip-path: inset(0 0 0 41.6%);
 }
-.arch-img-groom {
+.chapter .arch-media .arch-img-groom {
   width: 245%;
   height: auto;
-  max-width: none;
+  max-width: none !important;
   left: -18.6%;
   top: 0%;
   object-fit: fill;

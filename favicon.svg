@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    <radialGradient id="ivoryGlow" cx="50%" cy="46%" r="54%">
+      <stop offset="0%" stop-color="#fffef8"/>
+      <stop offset="68%" stop-color="#fdf1cf"/>
+      <stop offset="100%" stop-color="#f1d7a2"/>
+    </radialGradient>
+    <linearGradient id="goldRing" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#c99c4e"/>
+      <stop offset="48%" stop-color="#9e7130"/>
+      <stop offset="100%" stop-color="#d4ad61"/>
+    </linearGradient>
+    <linearGradient id="goldText" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#8b6024"/>
+      <stop offset="50%" stop-color="#b5873d"/>
+      <stop offset="100%" stop-color="#7c521c"/>
+    </linearGradient>
+  </defs>
+  <!-- Outer soft blush backdrop -->
+  <circle cx="64" cy="64" r="62" fill="#fcf0e6"/>
+  <!-- Outer dashed gold orbit -->
+  <circle cx="64" cy="64" r="57" fill="none" stroke="#c99c4e" stroke-width="1.4" stroke-dasharray="3.5 3.5" opacity="0.85"/>
+  <!-- Subtle outer thin ring -->
+  <circle cx="64" cy="64" r="52" fill="none" stroke="#c99c4e" stroke-width="1" opacity="0.7"/>
+  <!-- Main ivory medallion -->
+  <circle cx="64" cy="64" r="46.5" fill="url(#ivoryGlow)" stroke="url(#goldRing)" stroke-width="3.2"/>
+  <circle cx="64" cy="64" r="42" fill="none" stroke="#b5873d" stroke-width="1.15" opacity="0.9"/>
+  <!-- Decorative golden 4-point stars -->
+  <path d="M11.5 47 L13.4 51.4 L17.8 53.3 L13.4 55.2 L11.5 59.6 L9.6 55.2 L5.2 53.3 L9.6 51.4 Z" fill="#c99c4e"/>
+  <path d="M112.5 64 L114.6 69 L119.6 71.1 L114.6 73.2 L112.5 78.2 L110.4 73.2 L105.4 71.1 L110.4 69 Z" fill="#b88839"/>
+  <path d="M101 18 L102.2 21 L105.2 22.2 L102.2 23.4 L101 26.4 L99.8 23.4 L96.8 22.2 L99.8 21 Z" fill="#d9b266"/>
+  <path d="M26 98 L27.3 101.2 L30.5 102.5 L27.3 103.8 L26 107 L24.7 103.8 L21.5 102.5 L24.7 101.2 Z" fill="#c99c4e"/>
+  <!-- Centered antique-gold italic serif SS monogram -->
+  <text x="64" y="80" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-style="italic" font-weight="600" font-size="52" letter-spacing="-3" fill="url(#goldText)">SS</text>
+</svg>

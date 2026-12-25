@@ -51,6 +51,9 @@
           parts.push(`<p class="festive-dress">${swatch}Dress code: <strong>${ev.dressCode}</strong></p>`);
         }
         if (ev.venue) parts.push(`<p class="frc-venue">${ev.venue}</p>`);
+        if (!ev.time && !ev.dressCode && !ev.venue) {
+          parts.push(`<p class="tba-badge">Timing &amp; venue to be shared soon</p>`);
+        }
         target.innerHTML = parts.join('');
       } else {
         target.innerHTML = `<p class="tba-badge">Schedule to be shared soon</p>`;
@@ -633,29 +636,39 @@
       }
     });
 
-    // RSVP card reveal
-    gsap.from('.rsvp-card', {
-      opacity: 0, y: 28, duration: 0.95, ease: 'power2.out',
-      scrollTrigger: { trigger: '#rsvp', start: 'top 80%', once: true }
-    });
+    // RSVP card reveal (only if section exists in DOM)
+    if (qs('#rsvp') && qs('.rsvp-card')) {
+      gsap.from('.rsvp-card', {
+        opacity: 0, y: 28, duration: 0.95, ease: 'power2.out',
+        scrollTrigger: { trigger: '#rsvp', start: 'top 80%', once: true }
+      });
+    }
 
-    // Family Blessings Hindi lines
-    gsap.from('#blessings .blessings-line, #blessings .elder-pill', {
-      opacity: 0, y: 20, stagger: 0.16, duration: 0.85, ease: 'power2.out',
-      scrollTrigger: { trigger: '#blessings', start: 'top 80%', once: true }
-    });
+    // Family Blessings Hindi lines (only if section exists in DOM)
+    const blessingTargets = qsa('#blessings .blessings-line, #blessings .elder-pill');
+    if (qs('#blessings') && blessingTargets.length) {
+      gsap.from(blessingTargets, {
+        opacity: 0, y: 20, stagger: 0.16, duration: 0.85, ease: 'power2.out',
+        scrollTrigger: { trigger: '#blessings', start: 'top 80%', once: true }
+      });
+    }
 
-    // Host contact cards
-    gsap.from('.contact-card', {
-      opacity: 0, y: 22, stagger: 0.15, duration: 0.85, ease: 'power2.out',
-      scrollTrigger: { trigger: '.host-contacts-grid', start: 'top 85%', once: true }
-    });
+    // Host contact cards (only if present)
+    if (qs('.host-contacts-grid') && qsa('.contact-card').length) {
+      gsap.from('.contact-card', {
+        opacity: 0, y: 22, stagger: 0.15, duration: 0.85, ease: 'power2.out',
+        scrollTrigger: { trigger: '.host-contacts-grid', start: 'top 85%', once: true }
+      });
+    }
 
-    // Night finale cinematic reveal
-    gsap.from('#finale .night-content > *', {
-      opacity: 0, y: 24, stagger: 0.16, duration: 1.0, ease: 'power2.out',
-      scrollTrigger: { trigger: '#finale', start: 'top 74%', once: true }
-    });
+    // Night finale cinematic reveal (only if section exists in DOM)
+    const finaleTargets = qsa('#finale .night-content > *');
+    if (qs('#finale') && finaleTargets.length) {
+      gsap.from(finaleTargets, {
+        opacity: 0, y: 24, stagger: 0.16, duration: 1.0, ease: 'power2.out',
+        scrollTrigger: { trigger: '#finale', start: 'top 74%', once: true }
+      });
+    }
   }
 
   /* --------------------------------------------------------------------------

@@ -96,8 +96,8 @@ window.WEDDING_CONFIG = {
     }
   ],
 
-  /* Keep Haldi & Mehndi details unpublished until confirmed by the family.
-   * Set confirmed: true and fill in date, time, dressCode, and venue when finalized.
+  /* Haldi & Mehndi date confirmed: Tuesday, 26 January 2027.
+   * Fill in time, dressCode, dressSwatch, and venue once finalized.
    */
   preWeddingEvents: [
     {
@@ -106,8 +106,8 @@ window.WEDDING_CONFIG = {
       subtitle: 'Ceremony',
       image: 'assets/haldi-roses.webp',
       alt: 'Ornate gold bowl of haldi with pink roses and marigolds',
-      confirmed: false,
-      date: '',
+      confirmed: true,
+      date: 'Tuesday, 26 January 2027',
       time: '',
       dressCode: '',
       dressSwatch: '',
@@ -119,8 +119,8 @@ window.WEDDING_CONFIG = {
       subtitle: 'Ceremony',
       image: 'assets/mehndi-tray.webp',
       alt: 'Gold mehndi tray with green henna cones and floral decorations',
-      confirmed: false,
-      date: '',
+      confirmed: true,
+      date: 'Tuesday, 26 January 2027',
       time: '',
       dressCode: '',
       dressSwatch: '',
