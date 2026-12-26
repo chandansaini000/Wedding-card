@@ -154,8 +154,19 @@
   const skipBtn = qs('#skipIntro');
   const main = qs('#invitation');
   let gateFinished = false;
+  let heroRevealed = false;
   let lenis = null;
   let autoScrollStop = null;
+
+  function splitHeroChars() {
+    qsa('[data-split="true"]').forEach(el => {
+      if (el.dataset.didSplit) return;
+      el.innerHTML = el.textContent.trim().split('').map(ch =>
+        `<span class="char">${ch === ' ' ? '&nbsp;' : ch}</span>`
+      ).join('');
+      el.dataset.didSplit = 'true';
+    });
+  }
 
   function burstGateParticles() {
     const canvas = qs('#gateParticles');
@@ -203,6 +214,31 @@
     requestAnimationFrame(frame);
   }
 
+  function revealHeroOnce() {
+    if (heroRevealed) return;
+    heroRevealed = true;
+    splitHeroChars();
+    if (!window.gsap || reducedMotion) {
+      document.documentElement.classList.remove('hero-awaiting-reveal');
+      return;
+    }
+    const gsap = window.gsap;
+    const tl = gsap.timeline({
+      defaults: { ease: 'power3.out' },
+      onComplete: () => document.documentElement.classList.remove('hero-awaiting-reveal')
+    });
+    // Use explicit fromTo so text NEVER flashes visible -> hidden -> visible
+    document.documentElement.classList.remove('hero-awaiting-reveal');
+    tl.fromTo('.hero-ornament', { opacity: 0, y: -12 }, { opacity: 1, y: 0, duration: 0.65 })
+      .fromTo('.hero-eyebrow', { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.55 }, '-=0.42')
+      .fromTo('.hero-names .char', { opacity: 0, y: 24 }, { opacity: 1, y: 0, stagger: 0.048, duration: 0.78 }, '-=0.3')
+      .fromTo('.hero-amp', { opacity: 0, scale: 0.82 }, { opacity: 1, scale: 1, duration: 0.55 }, '-=0.58')
+      .fromTo('.hero-divider', { scaleX: 0, opacity: 0 }, { scaleX: 1, opacity: 1, duration: 0.65 }, '-=0.45')
+      .fromTo('.hero-date, .hero-subtitle', { opacity: 0, y: 14 }, { opacity: 1, y: 0, stagger: 0.1, duration: 0.6 }, '-=0.38')
+      .fromTo('.hero-countdown .cd-pill', { opacity: 0, y: 16 }, { opacity: 1, y: 0, stagger: 0.07, duration: 0.55 }, '-=0.35')
+      .fromTo('.hero-actions, .hero-scroll-cue', { opacity: 0, y: 12 }, { opacity: 1, y: 0, stagger: 0.12, duration: 0.55 }, '-=0.3');
+  }
+
   function unlockInvitation() {
     if (gateFinished) return;
     gateFinished = true;
@@ -212,7 +248,7 @@
     main?.removeAttribute('aria-hidden');
     if (gate) gate.hidden = true;
     initLenisAndScroll();
-    playHeroTimeline();
+    revealHeroOnce();
     initGlobalPetals();
     initHeroDust();
     initScrollAnimations();
@@ -225,13 +261,17 @@
     if (skipBtn) skipBtn.disabled = true;
     if (musicEnabled) startMusic();
     if (reducedMotion || !gate) { unlockInvitation(); return; }
+    // Keep hero cleanly hidden until the exact frame we reveal it
+    document.documentElement.classList.add('hero-awaiting-reveal');
     gate.classList.add('doors-opening');
     setTimeout(burstGateParticles, 260);
     setTimeout(() => {
       gate.classList.add('is-fading');
       document.documentElement.classList.remove('invitation-boot');
+      // Fire the single hero entrance animation synchronously as doors clear
+      requestAnimationFrame(() => revealHeroOnce());
       setTimeout(unlockInvitation, 620);
-    }, 2000);
+    }, 1850);
   }
 
   enterBtn?.addEventListener('click', openRoyalDoors);
@@ -285,7 +325,7 @@
     function onScroll() {
       const top = window.scrollY || document.documentElement.scrollTop;
       const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-      if (progressBar) progressBar.style.width = `${Math.min(100, (top / max) * 100)}%`;
+      if (progressBar) progressBar.style.transform = `scaleX(${Math.min(1, Math.max(0, top / max))})`;
       if (backToTop) backToTop.hidden = top < 360;
     }
     window.addEventListener('scroll', onScroll, { passive: true });
@@ -293,41 +333,30 @@
   }
 
   /* --------------------------------------------------------------------------
-   * 5. HERO TEXT REVEAL & SCROLL ANIMATIONS (GSAP + FALLBACKS)
+   * 5. SCROLL ANIMATIONS & OFFSCREEN PAUSE (GSAP + INTERSECTION OBSERVER)
    * -------------------------------------------------------------------------- */
-  function playHeroTimeline() {
-    qsa('[data-split="true"]').forEach(el => {
-      if (el.dataset.didSplit) return;
-      el.innerHTML = el.textContent.trim().split('').map(ch =>
-        `<span class="char">${ch === ' ' ? '&nbsp;' : ch}</span>`
-      ).join('');
-      el.dataset.didSplit = 'true';
-    });
-
-    if (!window.gsap || reducedMotion) return;
-    window.gsap.timeline({ defaults: { ease: 'power3.out' } })
-      .from('.hero-ornament', { opacity: 0, y: -12, duration: 0.6 })
-      .from('.hero-eyebrow', { opacity: 0, y: 12, duration: 0.55 }, '-=0.4')
-      .from('.hero-names .char', { opacity: 0, y: 24, stagger: 0.05, duration: 0.75 }, '-=0.3')
-      .from('.hero-amp', { opacity: 0, scale: 0.8, duration: 0.55 }, '-=0.55')
-      .from('.hero-divider', { scaleX: 0, opacity: 0, duration: 0.65 }, '-=0.45')
-      .from('.hero-date, .hero-subtitle', { opacity: 0, y: 14, stagger: 0.1, duration: 0.6 }, '-=0.35')
-      .from('.hero-countdown .cd-pill', { opacity: 0, y: 16, stagger: 0.07, duration: 0.55 }, '-=0.35')
-      .from('.hero-actions, .hero-scroll-cue', { opacity: 0, y: 12, stagger: 0.12, duration: 0.55 }, '-=0.3');
-  }
-
   function initScrollAnimations() {
-    // Royal scroll unroll via IntersectionObserver
+    // Pause continuous CSS animations on offscreen sections to save mobile battery/CPU
     if ('IntersectionObserver' in window && !reducedMotion) {
+      const offObs = new IntersectionObserver(entries => {
+        for (const entry of entries) {
+          entry.target.classList.toggle('is-offscreen', !entry.isIntersecting);
+        }
+      }, { rootMargin: '120px 0px', threshold: 0 });
+      qsa('#invitation > section, #invitation > footer').forEach(sec => offObs.observe(sec));
+
       const scrollEl = qs('[data-royal-scroll]');
       if (scrollEl) {
+        // Keep scroll rolled shut until it clearly enters the visible screen area
+        scrollEl.classList.add('is-rolled');
         const obs = new IntersectionObserver(entries => {
           if (entries[0].isIntersecting) {
-            scrollEl.classList.add('is-unrolling');
             obs.unobserve(scrollEl);
-            setTimeout(() => scrollEl.classList.remove('is-unrolling'), 2000);
+            scrollEl.classList.remove('is-rolled');
+            scrollEl.classList.add('is-unrolling');
+            setTimeout(() => scrollEl.classList.remove('is-unrolling'), 2100);
           }
-        }, { threshold: 0.15 });
+        }, { rootMargin: '0px 0px -36% 0px', threshold: 0.08 });
         obs.observe(scrollEl);
       }
     }
@@ -461,22 +490,30 @@
     if (!canvas || !hero || reducedMotion) return;
     const ctx = canvas.getContext('2d');
     let w = 0, h = 0, active = true;
-    const resize = () => { w = canvas.width = hero.clientWidth; h = canvas.height = hero.clientHeight; };
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    const resize = () => {
+      w = hero.clientWidth;
+      h = hero.clientHeight;
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
     resize();
     window.addEventListener('resize', resize, { passive: true });
 
-    const specks = Array.from({ length: isMobile ? 14 : 30 }, () => ({
+    const specks = Array.from({ length: isMobile ? 12 : 26 }, () => ({
       x: Math.random() * w, y: Math.random() * h,
-      r: 0.9 + Math.random() * 1.8,
-      vy: -0.16 - Math.random() * 0.3,
-      vx: (Math.random() - 0.5) * 0.2,
-      a: 0.25 + Math.random() * 0.45
+      r: 0.9 + Math.random() * 1.7,
+      vy: -0.15 - Math.random() * 0.28,
+      vx: (Math.random() - 0.5) * 0.18,
+      a: 0.24 + Math.random() * 0.42
     }));
     if ('IntersectionObserver' in window) {
       new IntersectionObserver(e => { active = e[0].isIntersecting; }).observe(hero);
     }
+    let raf = 0;
     function loop() {
-      if (active) {
+      if (active && !document.hidden) {
         ctx.clearRect(0, 0, w, h);
         for (const s of specks) {
           s.x += s.vx; s.y += s.vy;
@@ -485,9 +522,9 @@
           ctx.fillStyle = `rgba(197, 160, 89, ${s.a})`; ctx.fill();
         }
       }
-      requestAnimationFrame(loop);
+      raf = requestAnimationFrame(loop);
     }
-    requestAnimationFrame(loop);
+    raf = requestAnimationFrame(loop);
   }
 
   /* --------------------------------------------------------------------------
@@ -595,18 +632,24 @@
     const getMaxScroll = () => Math.max(0, Math.max(document.body.scrollHeight, document.documentElement.scrollHeight) - window.innerHeight);
     const isAtBottom = () => { const m = getMaxScroll(); return m > 0 && getScrollY() >= m - 4; };
 
-    function jumpTo(y) {
-      if (lenis && typeof lenis.scrollTo === 'function') lenis.scrollTo(y, { immediate: true, force: true });
-      try { window.scrollTo({ top: y, behavior: 'instant' }); } catch { window.scrollTo(0, y); }
-      if (window.ScrollTrigger?.update) window.ScrollTrigger.update();
+    function setScroll(y) {
+      // Single clean scroll call per frame — no Lenis double-fighting!
+      window.scrollTo(0, y);
     }
+    // Silky smoothstep ease-in / linear cruise / ease-out over 50s
     function easeProgress(t) {
-      const r = 0.04;
+      const r = 0.05;
       if (t <= 0) return 0;
       if (t >= 1) return 1;
       const a = 1 - r;
-      if (t < r) return (t * t / (2 * r)) / a;
-      if (t > 1 - r) { const d = 1 - t; return 1 - (d * d / (2 * r)) / a; }
+      if (t < r) {
+        const u = t / r;
+        return (r * u * u * (3 - 2 * u) * 0.5) / a;
+      }
+      if (t > 1 - r) {
+        const d = (1 - t) / r;
+        return 1 - (r * d * d * (3 - 2 * d) * 0.5) / a;
+      }
       return (t - r / 2) / a;
     }
     function paint() {
@@ -626,8 +669,16 @@
     function stop() {
       if (delayTimer) { clearTimeout(delayTimer); delayTimer = 0; }
       if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
-      hiddenAt = 0; running = false;
-      document.documentElement.classList.remove('is-auto-scrolling');
+      hiddenAt = 0;
+      if (running) {
+        running = false;
+        document.documentElement.classList.remove('is-auto-scrolling');
+        if (lenis && typeof lenis.start === 'function') {
+          lenis.start();
+          lenis.scrollTo(getScrollY(), { immediate: true });
+        }
+        if (window.ScrollTrigger?.update) window.ScrollTrigger.update();
+      }
       paint();
     }
     autoScrollStop = stop;
@@ -637,16 +688,18 @@
       const max = getMaxScroll();
       if (max <= 0) { stop(); return; }
       const t = Math.min(1, Math.max(0, now - startTime) / runDuration);
-      jumpTo(startY + (max - startY) * easeProgress(t));
-      if (t >= 1) { jumpTo(max); stop(); return; }
+      setScroll(startY + (max - startY) * easeProgress(t));
+      if (t >= 1) { setScroll(max); stop(); return; }
       rafId = requestAnimationFrame(step);
     }
     function start(fromTop) {
       stop();
       const max = getMaxScroll();
       if (max <= 0) return;
+      // Pause Lenis while auto-scroll drives frames cleanly
+      if (lenis && typeof lenis.stop === 'function') lenis.stop();
       document.documentElement.classList.add('is-auto-scrolling');
-      if (fromTop || isAtBottom()) { jumpTo(0); startY = 0; runDuration = TOTAL_MS; }
+      if (fromTop || isAtBottom()) { setScroll(0); startY = 0; runDuration = TOTAL_MS; }
       else { startY = getScrollY(); runDuration = Math.max(1000, Math.round(TOTAL_MS * Math.max(0.05, (max - startY) / max))); }
       startTime = performance.now(); running = true; paint();
       rafId = requestAnimationFrame(step);
@@ -681,6 +734,7 @@
   }
 
   /* INIT */
+  splitHeroChars();
   hydrateConfig();
   initCountdown();
   initActions();

@@ -241,10 +241,35 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--maroon); outlin
   pointer-events: none;
 }
 .scroll-progress-bar {
-  width: 0%;
+  width: 100%;
   height: 100%;
   background: linear-gradient(90deg, #987032, #f0d48a, #C5A059);
   box-shadow: 0 0 8px rgba(197, 160, 89, 0.65);
+  transform-origin: left center;
+  transform: scaleX(0);
+  will-change: transform;
+}
+
+/* Pause continuous animations when section is outside viewport (huge mobile perf boost) */
+.is-offscreen *,
+.is-offscreen *::before,
+.is-offscreen *::after {
+  animation-play-state: paused !important;
+}
+
+/* Hero initial hidden state prevents double-flash before GSAP entrance plays */
+html.hero-awaiting-reveal .hero-ornament,
+html.hero-awaiting-reveal .hero-eyebrow,
+html.hero-awaiting-reveal .hero-names .char,
+html.hero-awaiting-reveal .hero-amp,
+html.hero-awaiting-reveal .hero-divider,
+html.hero-awaiting-reveal .hero-date,
+html.hero-awaiting-reveal .hero-subtitle,
+html.hero-awaiting-reveal .hero-countdown .cd-pill,
+html.hero-awaiting-reveal .hero-actions,
+html.hero-awaiting-reveal .hero-scroll-cue {
+  opacity: 0;
+  transform: translateY(16px);
 }
 
 /* ---------- Reusable Hanging Lamp ---------- */
@@ -586,6 +611,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--maroon); outlin
   object-fit: cover;
   object-position: center bottom;
   transform-origin: center 65%;
+  will-change: transform;
   animation: palace-slow-zoom 18s ease-in-out infinite alternate;
 }
 @keyframes palace-slow-zoom {
@@ -670,14 +696,15 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--maroon); outlin
   margin: 26px auto 0;
 }
 .cd-pill {
-  background: rgba(255, 248, 235, 0.9);
+  background: rgba(255, 248, 235, 0.92);
   border: 1.25px solid var(--gold);
   outline: 1px solid rgba(235, 210, 155, 0.55);
   outline-offset: -5px;
   border-radius: 14px;
   padding: 12px 6px;
   box-shadow: 0 8px 20px rgba(120, 63, 75, 0.12);
-  backdrop-filter: blur(6px);
+  backdrop-filter: blur(5px);
+  contain: layout style;
 }
 .cd-pill strong {
   display: block;
@@ -899,14 +926,21 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--maroon); outlin
 .rod-cap.left { left: -6px; }
 .rod-cap.right { right: -6px; }
 
-.royal-scroll.is-unrolling .scroll-sheet { animation: scroll-unroll 1.8s cubic-bezier(0.22, 0.65, 0.26, 1) both; }
-.royal-scroll.is-unrolling .scroll-rod.bottom { animation: rod-travel 1.8s cubic-bezier(0.22, 0.65, 0.26, 1) both; }
+/* Closed/rolled state until section reaches viewport center */
+.royal-scroll.is-rolled .scroll-sheet {
+  clip-path: inset(0 0 calc(100% - 14px) 0);
+}
+.royal-scroll.is-rolled .scroll-rod.bottom {
+  top: calc(14px - var(--roll-h) * 0.5);
+}
+.royal-scroll.is-unrolling .scroll-sheet { animation: scroll-unroll 1.9s cubic-bezier(0.22, 0.65, 0.26, 1) both; }
+.royal-scroll.is-unrolling .scroll-rod.bottom { animation: rod-travel 1.9s cubic-bezier(0.22, 0.65, 0.26, 1) both; }
 @keyframes scroll-unroll {
-  from { clip-path: inset(0 0 calc(100% - 10px) 0); }
+  from { clip-path: inset(0 0 calc(100% - 14px) 0); }
   to { clip-path: inset(0 0 0 0); }
 }
 @keyframes rod-travel {
-  from { top: calc(10px - var(--roll-h) * 0.5); }
+  from { top: calc(14px - var(--roll-h) * 0.5); }
   to { top: calc(100% - var(--roll-h) * 0.5); }
 }
 
@@ -1131,6 +1165,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--maroon); outlin
   border-radius: 14px;
   padding: clamp(20px, 2.6vw, 28px);
   box-shadow: 0 10px 26px rgba(120, 63, 75, 0.1);
+  contain: layout style;
   transition: transform 0.3s ease, box-shadow 0.3s ease;
 }
 .timeline-card:hover {
@@ -1422,6 +1457,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--maroon); outlin
   width: var(--size);
   height: calc(var(--size) * 1.32);
   opacity: var(--opacity);
+  will-change: transform;
   animation: petal-fall var(--duration) var(--delay) linear infinite;
 }
 .petal i {
