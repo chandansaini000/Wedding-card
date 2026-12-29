@@ -26,13 +26,16 @@
    * 1. HYDRATE CONFIG (Optional real photos, Haldi/Mehndi, Venue, Calendar)
    * -------------------------------------------------------------------------- */
   function hydrateConfig() {
-    // Optional real couple photos
+    // Optional real couple photos (preserves cutout styling & per-person framing)
     const coupleCfg = CONFIG.couple || {};
-    [['bride', '#brideMedia'], ['groom', '#groomMedia']].forEach(([key, sel]) => {
+    [['bride', '#brideMedia', 'cutout-bride'], ['groom', '#groomMedia', 'cutout-groom']].forEach(([key, sel, cls]) => {
       const person = coupleCfg[key];
       const container = qs(sel);
       if (person?.photo && container) {
-        container.innerHTML = `<img class="arch-img real-photo" src="${person.photo}" alt="${person.fullName}" loading="lazy" decoding="async">`;
+        const isCutout = person.photo.includes('-cutout');
+        const imgClass = isCutout ? `arch-img cutout-portrait ${cls}` : `arch-img real-photo ${cls}`;
+        container.classList.toggle('cutout-backdrop', isCutout);
+        container.innerHTML = `<img class="${imgClass}" src="${person.photo}" alt="${person.fullName}" decoding="async">`;
       }
     });
 

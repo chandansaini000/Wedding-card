@@ -987,43 +987,112 @@ html.hero-awaiting-reveal .hero-scroll-cue {
   border-radius: 185px 185px 5px 5px / 122px 122px 5px 5px;
   background: radial-gradient(ellipse at 50% 35%, #FFF8EB, #F8E1E7);
 }
-/* Bulletproof portrait framing on ALL mobile & desktop browsers (no clip-path or lazy-img bugs) */
-.arch-crop {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  background-image: url('assets/illustrated-couple.webp');
-  background-repeat: no-repeat;
-  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+/* Studio PNG cutouts styled with royal blush-ivory halo & soft grounding shadow */
+.arch-media.cutout-backdrop {
+  background:
+    radial-gradient(ellipse 78% 72% at 50% 62%, #fffef8 0%, #f9e4eb 56%, #ebd0dc 100%);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
 }
-.arch-crop-groom {
-  left: 0;
-  width: 88%;
-  background-size: 278.4% auto;
-  background-position: 11.85% 0%;
-  transform-origin: 32% 22%;
+.arch-img.cutout-portrait {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 100%;
+  object-fit: contain;
+  object-position: center bottom;
+  filter: drop-shadow(0 12px 22px rgba(88, 40, 52, 0.22));
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  transform-origin: center bottom;
 }
-.arch-crop-bride {
-  left: 9%;
-  right: 0;
-  background-size: 285.7% auto;
-  background-position: 64.2% 8.5%;
-  transform-origin: 54% 22%;
+.arch-img.cutout-groom {
+  width: 96%;
+  height: 98%;
 }
-.couple-card:hover .arch-crop-groom,
-.couple-card:hover .arch-crop-bride {
-  transform: scale(1.05);
+.arch-img.cutout-bride {
+  width: 114%;
+  max-width: none;
+  margin-left: 10%;
+  height: auto;
 }
+.couple-card:hover .arch-img.cutout-portrait {
+  transform: scale(1.045);
+}
+
+/* Fallback class for regular photo swaps via config.js */
 .arch-img.real-photo {
   position: relative;
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center 20%;
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .couple-card:hover .arch-img.real-photo {
   transform: scale(1.05);
+}
+
+/* Featured real couple cutout showcase beneath solo arch cards */
+.couple-showcase {
+  display: grid;
+  grid-template-columns: minmax(0, 1.32fr) minmax(0, 0.88fr);
+  gap: clamp(16px, 2.5vw, 28px);
+  max-width: 940px;
+  margin: clamp(32px, 5vw, 48px) auto 0;
+  align-items: stretch;
+}
+.couple-photo-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 10px;
+  border-radius: 18px;
+  border: 1.5px solid var(--gold);
+  outline: 1px solid rgba(235, 210, 155, 0.6);
+  outline-offset: -7px;
+  background: var(--ivory);
+  box-shadow: 0 14px 34px rgba(120, 63, 75, 0.14);
+  overflow: hidden;
+}
+.cutout-stage {
+  position: relative;
+  flex: 1;
+  min-height: 290px;
+  max-height: 440px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 12px 10px 0;
+  border-radius: 12px;
+  background: radial-gradient(ellipse 84% 78% at 50% 65%, #fffef9 0%, #F8E1E7 56%, #ebd0dc 100%);
+  overflow: hidden;
+}
+.cutout-stage img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  object-position: center bottom;
+  filter: drop-shadow(0 12px 24px rgba(88, 40, 52, 0.24));
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+  transform-origin: center bottom;
+}
+.photo-wide .cutout-stage img {
+  width: 100%;
+  max-width: 104%;
+}
+.couple-photo-card:hover .cutout-stage img {
+  transform: scale(1.04);
+}
+.couple-photo-card figcaption {
+  padding: 12px 8px 4px;
+  font: italic 400 17.5px/1.3 var(--serif);
+  color: var(--maroon);
 }
 .arch-badge {
   position: absolute;
@@ -1292,12 +1361,16 @@ html.hero-awaiting-reveal .hero-scroll-cue {
   position: absolute;
   z-index: 2;
   left: 50%;
-  bottom: 12%;
-  width: 58%;
-  height: 52%;
+  bottom: 11%;
+  width: 72%;
+  height: 66%;
   object-fit: contain;
   object-position: center bottom;
   transform: translateX(-50%);
+}
+.mandap-couple-img.mandap-couple-cutout {
+  filter: drop-shadow(0 8px 16px rgba(88, 40, 52, 0.24));
+  transform-origin: center bottom;
 }
 .venue-info {
   text-align: center;
@@ -1568,6 +1641,14 @@ body.invitation-locked .floating-controls { opacity: 0; pointer-events: none; }
   .couple-grid {
     grid-template-columns: 1fr;
     max-width: 390px;
+  }
+  .couple-showcase {
+    grid-template-columns: 1fr;
+    max-width: 390px;
+  }
+  .cutout-stage {
+    min-height: 240px;
+    max-height: 360px;
   }
   .rings-bridge {
     flex-direction: row;

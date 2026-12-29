@@ -20,9 +20,9 @@ window.WEDDING_CONFIG = {
       lineage: 'Daughter of Late Smt. Saroj Devi & Shri Dinesh Kumar Saini.',
       grandparents: 'Granddaughter of Late Smt. Murti Devi & Shri Gangaram Saini.',
       note: 'Grace, warmth, and timeless charm — stepping into a beautiful new chapter surrounded by love and blessings.',
-      photo: '', // Add actual bride photo URL/path (e.g. 'assets/sonali.webp')
-      fallbackIllustration: 'assets/illustrated-couple.webp',
-      isIllustration: true
+      photo: 'assets/bride-cutout.png',
+      fallbackIllustration: 'assets/bride-cutout.png',
+      isIllustration: false
     },
     groom: {
       firstName: 'Suraj',
@@ -31,9 +31,9 @@ window.WEDDING_CONFIG = {
       lineage: 'Son of Shri Sompal Saini.',
       grandparents: '',
       note: 'Kindness, strength, and quiet devotion — beginning a lifelong journey of companionship and celebration.',
-      photo: '', // Add actual groom photo URL/path (e.g. 'assets/suraj.webp')
-      fallbackIllustration: 'assets/illustrated-couple.webp',
-      isIllustration: true
+      photo: 'assets/groom-cutout.png',
+      fallbackIllustration: 'assets/groom-cutout.png',
+      isIllustration: false
     }
   },
 
@@ -128,13 +128,14 @@ window.WEDDING_CONFIG = {
     }
   ],
 
-  /* Photo gallery stays hidden until actual couple photographs are added.
-   * To enable: set enabled: true and add objects like:
-   * { src: 'assets/photo-1.webp', caption: 'Engagement Moment', alt: 'Sonali and Suraj' }
-   */
   gallery: {
-    enabled: false,
-    photos: []
+    enabled: true,
+    photos: [
+      { src: 'assets/couple-closeup-cutout.png', caption: 'Together Forever', alt: 'Sonali and Suraj close-up portrait' },
+      { src: 'assets/couple-arch-cutout.png', caption: 'Under the Floral Arch', alt: 'Sonali and Suraj full-length portrait under floral arch' },
+      { src: 'assets/bride-cutout.png', caption: 'Sonali Saini', alt: 'Sonali Saini holding the Suraj and Sonali ring platter' },
+      { src: 'assets/groom-cutout.png', caption: 'Suraj Saini', alt: 'Suraj Saini solo portrait' }
+    ]
   },
 
   calendarEvent: {
