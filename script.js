@@ -327,10 +327,18 @@
       else window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
     });
 
+    let cachedMaxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    function updateMaxScrollCache() {
+      cachedMaxScroll = Math.max(1, Math.max(document.body.scrollHeight, document.documentElement.scrollHeight) - window.innerHeight);
+    }
+    window.addEventListener('resize', updateMaxScrollCache, { passive: true });
+    if ('ResizeObserver' in window) {
+      new ResizeObserver(updateMaxScrollCache).observe(document.body);
+    }
+
     function onScroll() {
       const top = window.scrollY || document.documentElement.scrollTop;
-      const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-      if (progressBar) progressBar.style.transform = `scaleX(${Math.min(1, Math.max(0, top / max))})`;
+      if (progressBar) progressBar.style.transform = `scaleX(${Math.min(1, Math.max(0, top / cachedMaxScroll))})`;
       if (backToTop) backToTop.hidden = top < 360;
     }
     window.addEventListener('scroll', onScroll, { passive: true });
@@ -632,31 +640,57 @@
     const TOTAL_MS = Number(CONFIG.autoScrollDurationMs) || 50000;
     const START_DELAY_MS = 1000;
     let running = false, rafId = 0, delayTimer = 0, startTime = 0, startY = 0, runDuration = TOTAL_MS, hiddenAt = 0;
+    let maxScroll = 0;
+    let imagesWarmed = false;
 
     const getScrollY = () => window.scrollY || document.documentElement.scrollTop || 0;
-    const getMaxScroll = () => Math.max(0, Math.max(document.body.scrollHeight, document.documentElement.scrollHeight) - window.innerHeight);
-    const isAtBottom = () => { const m = getMaxScroll(); return m > 0 && getScrollY() >= m - 4; };
+    function refreshMaxScroll() {
+      maxScroll = Math.max(0, Math.max(document.body.scrollHeight, document.documentElement.scrollHeight) - window.innerHeight);
+    }
+    // Keep cached maxScroll fresh without forcing layout reflow inside requestAnimationFrame!
+    window.addEventListener('resize', () => { if (running) refreshMaxScroll(); }, { passive: true });
+    if ('ResizeObserver' in window) {
+      new ResizeObserver(() => {
+        if (running) refreshMaxScroll();
+      }).observe(document.body);
+    }
+
+    // Eagerly decode all below-the-fold images before scrolling reaches them (zero mid-scroll brake/freeze!)
+    function warmAllImages() {
+      if (imagesWarmed) return;
+      imagesWarmed = true;
+      qsa('#invitation img').forEach(img => {
+        if (img.loading === 'lazy') img.loading = 'eager';
+        if (typeof img.decode === 'function' && img.complete) {
+          img.decode().catch(() => {});
+        }
+      });
+    }
+
+    const isAtBottom = () => {
+      refreshMaxScroll();
+      return maxScroll > 0 && getScrollY() >= maxScroll - 4;
+    };
 
     function setScroll(y) {
-      // Single clean scroll call per frame — no Lenis double-fighting!
-      window.scrollTo(0, y);
+      window.scrollTo({ top: y, behavior: 'instant' });
     }
-    // Silky smoothstep ease-in / linear cruise / ease-out over 50s
+
+    // Exact C¹-continuous trapezoidal velocity profile:
+    // gentle 4% ease-in -> perfectly steady linear cruise -> gentle 4% ease-out (zero speed kink/brake!)
     function easeProgress(t) {
-      const r = 0.05;
+      const r = 0.04;
       if (t <= 0) return 0;
       if (t >= 1) return 1;
-      const a = 1 - r;
-      if (t < r) {
-        const u = t / r;
-        return (r * u * u * (3 - 2 * u) * 0.5) / a;
-      }
+      const v = 1 / (1 - r);
+      if (t < r) return (v / (2 * r)) * t * t;
       if (t > 1 - r) {
-        const d = (1 - t) / r;
-        return 1 - (r * d * d * (3 - 2 * d) * 0.5) / a;
+        const d = 1 - t;
+        return 1 - (v / (2 * r)) * d * d;
       }
-      return (t - r / 2) / a;
+      return v * (t - r * 0.5);
     }
+
     function paint() {
       toggleBtn.classList.toggle('is-active', running);
       toggleBtn.setAttribute('aria-pressed', String(running));
@@ -671,6 +705,7 @@
         toggleBtn.title = 'Start Auto Scroll (50s)';
       }
     }
+
     function stop() {
       if (delayTimer) { clearTimeout(delayTimer); delayTimer = 0; }
       if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
@@ -690,23 +725,31 @@
 
     function step(now) {
       if (!running) return;
-      const max = getMaxScroll();
-      if (max <= 0) { stop(); return; }
+      if (maxScroll <= 0) { stop(); return; }
       const t = Math.min(1, Math.max(0, now - startTime) / runDuration);
-      setScroll(startY + (max - startY) * easeProgress(t));
-      if (t >= 1) { setScroll(max); stop(); return; }
+      setScroll(startY + (maxScroll - startY) * easeProgress(t));
+      if (t >= 1) { setScroll(maxScroll); stop(); return; }
       rafId = requestAnimationFrame(step);
     }
+
     function start(fromTop) {
       stop();
-      const max = getMaxScroll();
-      if (max <= 0) return;
-      // Pause Lenis while auto-scroll drives frames cleanly
+      warmAllImages();
+      refreshMaxScroll();
+      if (maxScroll <= 0) return;
       if (lenis && typeof lenis.stop === 'function') lenis.stop();
       document.documentElement.classList.add('is-auto-scrolling');
-      if (fromTop || isAtBottom()) { setScroll(0); startY = 0; runDuration = TOTAL_MS; }
-      else { startY = getScrollY(); runDuration = Math.max(1000, Math.round(TOTAL_MS * Math.max(0.05, (max - startY) / max))); }
-      startTime = performance.now(); running = true; paint();
+      if (fromTop || getScrollY() >= maxScroll - 4) {
+        setScroll(0);
+        startY = 0;
+        runDuration = TOTAL_MS;
+      } else {
+        startY = getScrollY();
+        runDuration = Math.max(1000, Math.round(TOTAL_MS * Math.max(0.05, (maxScroll - startY) / maxScroll)));
+      }
+      startTime = performance.now();
+      running = true;
+      paint();
       rafId = requestAnimationFrame(step);
     }
 
