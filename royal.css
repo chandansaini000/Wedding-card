@@ -1576,6 +1576,53 @@ html.hero-awaiting-reveal .hero-couple-stage {
   background: radial-gradient(ellipse at 50% 35%, #FFF8EB, #F8E1E7);
 }
 
+/* Bulletproof watercolor illustration crop on ALL mobile & desktop browsers */
+.arch-crop {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background-image: url('assets/illustrated-couple.webp');
+  background-repeat: no-repeat;
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.arch-crop-groom {
+  left: 0;
+  width: 88%;
+  background-size: 278.4% auto;
+  background-position: 11.85% 0%;
+  transform-origin: 32% 22%;
+}
+
+.arch-crop-bride {
+  left: 9%;
+  right: 0;
+  background-size: 285.7% auto;
+  background-position: 64.2% 8.5%;
+  transform-origin: 54% 22%;
+}
+
+.couple-card:hover .arch-crop-groom,
+.couple-card:hover .arch-crop-bride {
+  transform: scale(1.05);
+}
+
+.arch-badge {
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(255, 248, 235, 0.92);
+  border: 1px solid rgba(197, 160, 89, 0.55);
+  color: var(--gold-dark);
+  font: 500 9.5px/1.2 var(--sans);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
 /* Studio PNG cutouts styled with royal blush-ivory halo & soft grounding shadow */
 .arch-media.cutout-backdrop {
   background:
@@ -2053,34 +2100,6 @@ html.hero-awaiting-reveal .hero-couple-stage {
   position: relative;
   width: 100%;
   height: 100%;
-  isolation: isolate;
-}
-
-/* Warm golden candlelight glow sitting inside the mandap arch behind the couple */
-.mandap-stage::before {
-  content: '';
-  position: absolute;
-  left: 20%;
-  right: 20%;
-  top: 26%;
-  bottom: 14%;
-  z-index: 0;
-  border-radius: 50%;
-  background: radial-gradient(ellipse at 50% 58%, rgba(255, 240, 200, 0.72) 0%, rgba(248, 222, 226, 0.45) 52%, transparent 78%);
-  pointer-events: none;
-}
-
-/* Soft ivory-blush mist dissolving the lower waist seam naturally into the mandap floor */
-.mandap-stage::after {
-  content: '';
-  position: absolute;
-  left: 18%;
-  right: 18%;
-  bottom: 10.5%;
-  height: 14%;
-  z-index: 3;
-  background: radial-gradient(ellipse 68% 90% at 50% 85%, rgba(255, 248, 236, 0.78) 0%, rgba(250, 230, 232, 0.36) 58%, transparent 82%);
-  pointer-events: none;
 }
 
 .mandap-img {
@@ -2095,21 +2114,13 @@ html.hero-awaiting-reveal .hero-couple-stage {
   position: absolute;
   z-index: 2;
   left: 50%;
-  bottom: 12.2%;
-  width: 68%;
-  height: auto;
-  max-height: 55%;
+  bottom: 11.8%;
+  width: 60%;
+  height: 52%;
   object-fit: contain;
   object-position: center bottom;
   transform: translateX(-50%);
-}
-
-/* Harmonize studio flash warmth + dissolve flat bottom cut cleanly into the mandap */
-.mandap-couple-img.mandap-couple-cutout {
-  filter: sepia(0.11) saturate(0.95) brightness(1.03) contrast(0.96) drop-shadow(0 12px 22px rgba(138, 76, 62, 0.22));
-  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 79%, rgba(0, 0, 0, 0.65) 90%, transparent 100%);
-  mask-image: linear-gradient(to bottom, #000 0%, #000 79%, rgba(0, 0, 0, 0.65) 90%, transparent 100%);
-  transform-origin: center bottom;
+  filter: drop-shadow(0 5px 8px rgba(138, 76, 62, 0.2));
 }
 
 .venue-info {
@@ -2513,23 +2524,16 @@ body.invitation-locked .floating-controls {
     gap: 6px;
   }
 
+  .hero-couple-stage {
+    display: none;
+  }
+
   .hero-copy {
-    padding: 6px 6px 4px;
+    padding: 20px 12px 28px;
   }
 
   .hero-names {
     font-size: clamp(2.55rem, 10.5vw, 4rem);
-  }
-
-  .hero-couple-stage {
-    justify-content: center;
-  }
-
-  .hero-couple-stage img {
-    width: min(106%, 440px);
-    max-height: 40svh;
-    margin-right: 0;
-    object-position: center bottom;
   }
 
   .hero-corner-floral {

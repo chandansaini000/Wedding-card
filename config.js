@@ -20,9 +20,9 @@ window.WEDDING_CONFIG = {
       lineage: 'Daughter of Late Smt. Saroj Devi & Shri Dinesh Kumar Saini.',
       grandparents: 'Granddaughter of Late Smt. Murti Devi & Shri Gangaram Saini.',
       note: 'Grace, warmth, and timeless charm — stepping into a beautiful new chapter surrounded by love and blessings.',
-      photo: 'assets/bride-cutout.png',
-      fallbackIllustration: 'assets/bride-cutout.png',
-      isIllustration: false
+      photo: '',
+      fallbackIllustration: 'assets/illustrated-couple.webp',
+      isIllustration: true
     },
     groom: {
       firstName: 'Suraj',
@@ -31,9 +31,9 @@ window.WEDDING_CONFIG = {
       lineage: 'Son of Shri Sompal Saini.',
       grandparents: '',
       note: 'Kindness, strength, and quiet devotion — beginning a lifelong journey of companionship and celebration.',
-      photo: 'assets/background-removed.png',
-      fallbackIllustration: 'assets/background-removed.png',
-      isIllustration: false
+      photo: '',
+      fallbackIllustration: 'assets/illustrated-couple.webp',
+      isIllustration: true
     }
   },
 
