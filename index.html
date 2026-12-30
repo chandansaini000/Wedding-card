@@ -185,9 +185,9 @@
   <!-- ========== MAIN INVITATION (7 CLEAN SECTIONS) ========== -->
   <main id="invitation">
 
-    <!-- 1. ROYAL WEDDING HERO (FULL-SCREEN WITH COUNTDOWN & SAVE THE DATE) -->
+    <!-- 1. ROYAL WEDDING HERO (SPLIT EDITORIAL LAYOUT MATCHING REFERENCE) -->
     <section class="hero" id="home" aria-labelledby="couple">
-      <figure class="hero-palace-bg" data-parallax="0.1" aria-hidden="true">
+      <figure class="hero-palace-bg" data-parallax="0.08" aria-hidden="true">
         <picture>
           <source media="(min-width: 800px) and (orientation: landscape)" srcset="assets/palace-wide.webp">
           <img src="assets/palace.webp" alt="" width="1024" height="1016" decoding="async">
@@ -196,54 +196,99 @@
         <div class="hero-sunbeam"></div>
       </figure>
 
+      <!-- Delicate rose florals framing top-right, bottom-left, bottom-center & bottom-right -->
+      <div class="hero-corner-floral hcf-tr" aria-hidden="true"></div>
+      <div class="hero-corner-floral hcf-bl" aria-hidden="true"></div>
+      <div class="hero-corner-floral hcf-br" aria-hidden="true"></div>
+      <div class="hero-corner-floral hcf-bc" aria-hidden="true"></div>
+
+      <!-- Pair of staggered hanging antique-gold lanterns (top-left) -->
       <div class="hero-lamps" aria-hidden="true">
-        <div class="hanging-lamp hl-hero-l"><span class="lamp-chain"></span><span class="lamp-body"><span
+        <div class="hanging-lamp hl-hero-1"><span class="lamp-chain"></span><span class="lamp-body"><span
               class="lamp-glow"></span></span></div>
-        <div class="hanging-lamp hl-hero-r"><span class="lamp-chain"></span><span class="lamp-body"><span
+        <div class="hanging-lamp hl-hero-2"><span class="lamp-chain"></span><span class="lamp-body"><span
               class="lamp-glow"></span></span></div>
       </div>
 
       <canvas id="heroDustCanvas" class="hero-dust-canvas" aria-hidden="true"></canvas>
 
-      <div class="container hero-inner">
-        <span class="ornament hero-ornament" aria-hidden="true">❦</span>
-        <p class="eyebrow hero-eyebrow">The Royal Wedding of</p>
-        <h1 id="couple" class="hero-names">
-          <span class="hero-name" data-split="true">Sonali</span>
-          <span class="weds-word hero-amp">weds</span>
-          <span class="hero-name" data-split="true">Suraj</span>
-        </h1>
-        <div class="gold-rule hero-divider" aria-hidden="true"><span>✧</span></div>
-        <p class="hero-date">Thursday, 28 January 2027 · 7:00 PM IST</p>
-        <p class="hero-subtitle">Bajwa Farm House, Moradabad</p>
+      <div class="container hero-split">
+        <!-- LEFT: Typography, Live Countdown & Save the Date -->
+        <div class="hero-copy">
+          <svg class="hero-ornament-svg hero-ornament" viewBox="0 0 36 30" fill="none" aria-hidden="true">
+            <path
+              d="M18 27C18 27 6 19.5 6 11.5C6 7.8 8.9 5 12.4 5C14.7 5 16.8 6.2 18 8.2C19.2 6.2 21.3 5 23.6 5C27.1 5 30 7.8 30 11.5C30 19.5 18 27 18 27Z"
+              fill="url(#goldGrad)" />
+            <path d="M10 3.5C13 1.5 23 1.5 26 3.5" stroke="#C5A059" stroke-width="1.3" stroke-linecap="round" />
+          </svg>
 
-        <!-- Integrated Live Countdown -->
-        <div class="hero-countdown" aria-label="Live countdown to the wedding">
-          <div class="cd-pill"><strong id="days">00</strong><span>Days</span></div>
-          <div class="cd-pill"><strong id="hours">00</strong><span>Hours</span></div>
-          <div class="cd-pill"><strong id="minutes">00</strong><span>Minutes</span></div>
-          <div class="cd-pill"><strong id="seconds">00</strong><span>Seconds</span></div>
+          <p class="eyebrow hero-eyebrow"><span>The Royal Wedding of</span></p>
+
+          <h1 id="couple" class="hero-names">
+            <span class="hero-name" data-split="true">Sonali</span>
+            <span class="weds-crown-wrap">
+              <svg class="hero-crown" viewBox="0 0 48 28" fill="none" aria-hidden="true">
+                <path d="M4 23L8 7L17 15L24 3L31 15L40 7L44 23H4Z" fill="url(#goldGrad)" stroke="#946D2E"
+                  stroke-width="1.1" stroke-linejoin="round" />
+                <circle cx="8" cy="6" r="2.1" fill="#f3d896" stroke="#946D2E" stroke-width="0.7" />
+                <circle cx="24" cy="2.6" r="2.4" fill="#f3d896" stroke="#946D2E" stroke-width="0.7" />
+                <circle cx="40" cy="6" r="2.1" fill="#f3d896" stroke="#946D2E" stroke-width="0.7" />
+                <rect x="4" y="22.5" width="40" height="3.2" rx="1.5" fill="url(#goldGradSoft)" stroke="#946D2E"
+                  stroke-width="0.8" />
+              </svg>
+              <span class="weds-word hero-amp">weds</span>
+            </span>
+            <span class="hero-name" data-split="true">Suraj</span>
+          </h1>
+
+          <div class="hero-flourish hero-divider" aria-hidden="true">
+            <span class="hf-line"></span>
+            <svg viewBox="0 0 56 18" class="hf-svg" fill="none">
+              <path d="M28 15C24 9 17 5 9 7C14 11 20 11 28 15ZM28 15C32 9 39 5 47 7C42 11 36 11 28 15Z"
+                fill="#C5A059" />
+              <circle cx="28" cy="6" r="2.4" fill="#C5A059" />
+            </svg>
+            <span class="hf-line"></span>
+          </div>
+
+          <p class="hero-date">Thursday, 28 January 2027 · 7:00 PM IST</p>
+          <p class="hero-subtitle">Bajwa Farm House, Moradabad</p>
+
+          <!-- Integrated Live Countdown -->
+          <div class="hero-countdown" aria-label="Live countdown to the wedding">
+            <div class="cd-pill"><strong id="days">00</strong><span>Days</span></div>
+            <div class="cd-pill"><strong id="hours">00</strong><span>Hours</span></div>
+            <div class="cd-pill"><strong id="minutes">00</strong><span>Minutes</span></div>
+            <div class="cd-pill"><strong id="seconds">00</strong><span>Seconds</span></div>
+          </div>
+          <p class="countdown-celebration" id="countdownCelebration" hidden>The Royal Celebration Has Begun! शुभ
+            विवाह ✨</p>
+
+          <!-- Clean Maroon Pill Save the Date Button (exact reference match) -->
+          <div class="hero-actions">
+            <a class="btn-maroon-pill" id="googleCalendarBtn" href="#" target="_blank" rel="noopener noreferrer">
+              <span class="btn-shimmer" aria-hidden="true"></span>
+              <span>Save the Date</span>
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="4" width="18" height="18" rx="3" />
+                <line x1="16" y1="2" x2="16" y2="6" />
+                <line x1="8" y1="2" x2="8" y2="6" />
+                <line x1="3" y1="10" x2="21" y2="10" />
+                <line x1="8" y1="14" x2="10" y2="14" />
+                <line x1="14" y1="14" x2="16" y2="14" />
+                <line x1="8" y1="18" x2="10" y2="18" />
+                <line x1="14" y1="18" x2="16" y2="18" />
+              </svg>
+            </a>
+          </div>
         </div>
-        <p class="countdown-celebration" id="countdownCelebration" hidden>The Royal Celebration Has Begun! शुभ विवाह ✨
-        </p>
 
-        <!-- Integrated Save the Date Calendar Actions -->
-        <div class="hero-actions">
-          <a class="btn-gold" id="googleCalendarBtn" href="#" target="_blank" rel="noopener noreferrer">
-            <span class="btn-shimmer" aria-hidden="true"></span>
-            <span>Save the Date</span>
-            <span aria-hidden="true">↗</span>
-          </a>
-          <button class="btn-ivory" id="downloadIcsBtn" type="button">
-            <span>Download .ICS</span>
-            <span aria-hidden="true">↓</span>
-          </button>
-        </div>
-
-        <a class="hero-scroll-cue" href="#ganesh-vandana" aria-label="Scroll to Ganesh Vandana">
-          <span>Explore Invitation</span>
-          <span class="cue-arrow" aria-hidden="true">↓</span>
-        </a>
+        <!-- RIGHT: Heroic Real Couple Studio Cutout Anchored Flush Bottom -->
+        <figure class="hero-couple-stage">
+          <img src="assets/couple-closeup-cutout.png" alt="Sonali Saini and Suraj Saini romantic engagement portrait"
+            width="1536" height="1024" decoding="async" fetchpriority="high">
+        </figure>
       </div>
     </section>
 
@@ -332,18 +377,20 @@
 
         <div class="couple-grid" id="coupleArches">
           <!-- Groom Card (Left, facing right toward Sonali) -->
-          <article class="couple-card arch-groom" id="groomCard">
+          <article class="couple-card arch-bride" id="brideCard">
             <div class="couple-arch-frame">
-              <div class="arch-media cutout-backdrop" id="groomMedia">
-                <img class="arch-img cutout-portrait cutout-groom" src="assets/groom-cutout.png"
-                  alt="Cutout portrait of the groom Suraj Saini" width="1066" height="1600" decoding="async">
+              <div class="arch-media cutout-backdrop" id="brideMedia">
+                <img class="arch-img cutout-portrait cutout-bride" src="assets/bride-cutout.png"
+                  alt="Cutout portrait of the bride Sonali Saini holding the engagement ring platter" width="1121"
+                  height="1403" decoding="async">
               </div>
             </div>
             <div class="couple-card-body">
-              <p class="eyebrow">The Groom</p>
-              <h3>Suraj Saini</h3>
+              <p class="eyebrow">The Bride</p>
+              <h3>Sonali Saini</h3>
               <div class="mini-rule" aria-hidden="true">✧</div>
-              <p class="lineage-main">Son of Shri Sompal Saini</p>
+              <p class="lineage-main">Daughter of Late Smt. Saroj Devi &amp; Shri Dinesh Kumar Saini</p>
+              <p class="lineage-sub">Granddaughter of Late Smt. Murti Devi &amp; Shri Gangaram Saini</p>
             </div>
           </article>
 
@@ -365,20 +412,18 @@
           </div>
 
           <!-- Bride Card (Right, facing left toward Suraj) -->
-          <article class="couple-card arch-bride" id="brideCard">
+          <article class="couple-card arch-groom" id="groomCard">
             <div class="couple-arch-frame">
-              <div class="arch-media cutout-backdrop" id="brideMedia">
-                <img class="arch-img cutout-portrait cutout-bride" src="assets/bride-cutout.png"
-                  alt="Cutout portrait of the bride Sonali Saini holding the engagement ring platter" width="461"
-                  height="307" decoding="async">
+              <div class="arch-media cutout-backdrop" id="groomMedia">
+                <img class="arch-img cutout-portrait cutout-groom" src="assets/background-removed.png"
+                  alt="Cutout portrait of the groom Suraj Saini" width="1066" height="1600" decoding="async">
               </div>
             </div>
             <div class="couple-card-body">
-              <p class="eyebrow">The Bride</p>
-              <h3>Sonali Saini</h3>
+              <p class="eyebrow">The Groom</p>
+              <h3>Suraj Saini</h3>
               <div class="mini-rule" aria-hidden="true">✧</div>
-              <p class="lineage-main">Daughter of Late Smt. Saroj Devi &amp; Shri Dinesh Kumar Saini</p>
-              <p class="lineage-sub">Granddaughter of Late Smt. Murti Devi &amp; Shri Gangaram Saini</p>
+              <p class="lineage-main">Son of Shri Sompal Saini</p>
             </div>
           </article>
         </div>
@@ -558,8 +603,8 @@
             <img loading="lazy" decoding="async" class="mandap-img" src="assets/royal-mandap.webp"
               alt="Ornate gold and pink floral wedding mandap" width="1000" height="1000">
             <img loading="lazy" decoding="async" class="mandap-couple-img mandap-couple-cutout"
-              src="assets/couple-arch-cutout.png"
-              alt="Sonali Saini and Suraj Saini standing inside the royal wedding mandap" width="1066" height="1600">
+              src="assets/couple-closeup-cutout.png" alt="Sonali Saini and Suraj Saini inside the royal wedding mandap"
+              width="1536" height="1024">
           </div>
         </figure>
 
@@ -582,6 +627,8 @@
               target="_blank" rel="noopener noreferrer">Get Directions <span aria-hidden="true">↦</span></a>
             <button class="btn-ivory" id="copyAddressBtn" type="button">Copy Address <span
                 aria-hidden="true">⧉</span></button>
+            <button class="btn-ivory" id="downloadIcsBtn" type="button">Download .ICS <span
+                aria-hidden="true">↓</span></button>
           </div>
         </div>
       </div>

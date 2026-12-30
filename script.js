@@ -32,7 +32,7 @@
       const person = coupleCfg[key];
       const container = qs(sel);
       if (person?.photo && container) {
-        const isCutout = person.photo.includes('-cutout');
+        const isCutout = person.photo.includes('-cutout') || person.photo.includes('background-removed');
         const imgClass = isCutout ? `arch-img cutout-portrait ${cls}` : `arch-img real-photo ${cls}`;
         container.classList.toggle('cutout-backdrop', isCutout);
         container.innerHTML = `<img class="${imgClass}" src="${person.photo}" alt="${person.fullName}" decoding="async">`;
@@ -232,14 +232,16 @@
     });
     // Use explicit fromTo so text NEVER flashes visible -> hidden -> visible
     document.documentElement.classList.remove('hero-awaiting-reveal');
-    tl.fromTo('.hero-ornament', { opacity: 0, y: -12 }, { opacity: 1, y: 0, duration: 0.65 })
-      .fromTo('.hero-eyebrow', { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.55 }, '-=0.42')
-      .fromTo('.hero-names .char', { opacity: 0, y: 24 }, { opacity: 1, y: 0, stagger: 0.048, duration: 0.78 }, '-=0.3')
-      .fromTo('.hero-amp', { opacity: 0, scale: 0.82 }, { opacity: 1, scale: 1, duration: 0.55 }, '-=0.58')
-      .fromTo('.hero-divider', { scaleX: 0, opacity: 0 }, { scaleX: 1, opacity: 1, duration: 0.65 }, '-=0.45')
-      .fromTo('.hero-date, .hero-subtitle', { opacity: 0, y: 14 }, { opacity: 1, y: 0, stagger: 0.1, duration: 0.6 }, '-=0.38')
-      .fromTo('.hero-countdown .cd-pill', { opacity: 0, y: 16 }, { opacity: 1, y: 0, stagger: 0.07, duration: 0.55 }, '-=0.35')
-      .fromTo('.hero-actions, .hero-scroll-cue', { opacity: 0, y: 12 }, { opacity: 1, y: 0, stagger: 0.12, duration: 0.55 }, '-=0.3');
+    tl.fromTo('.hero-ornament', { opacity: 0, y: -12 }, { opacity: 1, y: 0, duration: 0.6 })
+      .fromTo('.hero-eyebrow', { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.55 }, '-=0.38')
+      .fromTo('.hero-names .char', { opacity: 0, y: 22 }, { opacity: 1, y: 0, stagger: 0.045, duration: 0.72 }, '-=0.28')
+      .fromTo('.hero-crown', { opacity: 0, y: -10, scale: 0.75 }, { opacity: 1, y: 0, scale: 1, duration: 0.55 }, '-=0.58')
+      .fromTo('.hero-amp', { opacity: 0, scale: 0.82 }, { opacity: 1, scale: 1, duration: 0.5 }, '-=0.45')
+      .fromTo('.hero-divider', { scaleX: 0, opacity: 0 }, { scaleX: 1, opacity: 1, duration: 0.6 }, '-=0.42')
+      .fromTo('.hero-date, .hero-subtitle', { opacity: 0, y: 14 }, { opacity: 1, y: 0, stagger: 0.09, duration: 0.55 }, '-=0.36')
+      .fromTo('.hero-countdown .cd-pill', { opacity: 0, y: 14 }, { opacity: 1, y: 0, stagger: 0.07, duration: 0.5 }, '-=0.32')
+      .fromTo('.hero-actions', { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.5 }, '-=0.28')
+      .fromTo('.hero-couple-stage', { opacity: 0, y: 28, scale: 0.97 }, { opacity: 1, y: 0, scale: 1, duration: 0.95, ease: 'power3.out' }, 0.15);
   }
 
   function unlockInvitation() {

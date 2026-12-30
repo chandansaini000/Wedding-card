@@ -31,8 +31,8 @@ window.WEDDING_CONFIG = {
       lineage: 'Son of Shri Sompal Saini.',
       grandparents: '',
       note: 'Kindness, strength, and quiet devotion — beginning a lifelong journey of companionship and celebration.',
-      photo: 'assets/groom-cutout.png',
-      fallbackIllustration: 'assets/groom-cutout.png',
+      photo: 'assets/background-removed.png',
+      fallbackIllustration: 'assets/background-removed.png',
       isIllustration: false
     }
   },
@@ -134,7 +134,7 @@ window.WEDDING_CONFIG = {
       { src: 'assets/couple-closeup-cutout.png', caption: 'Together Forever', alt: 'Sonali and Suraj close-up portrait' },
       { src: 'assets/couple-arch-cutout.png', caption: 'Under the Floral Arch', alt: 'Sonali and Suraj full-length portrait under floral arch' },
       { src: 'assets/bride-cutout.png', caption: 'Sonali Saini', alt: 'Sonali Saini holding the Suraj and Sonali ring platter' },
-      { src: 'assets/groom-cutout.png', caption: 'Suraj Saini', alt: 'Suraj Saini solo portrait' }
+      { src: 'assets/background-removed.png', caption: 'Suraj Saini', alt: 'Suraj Saini solo portrait' }
     ]
   },
 

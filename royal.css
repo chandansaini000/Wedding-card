@@ -261,13 +261,15 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--maroon); outlin
 html.hero-awaiting-reveal .hero-ornament,
 html.hero-awaiting-reveal .hero-eyebrow,
 html.hero-awaiting-reveal .hero-names .char,
+html.hero-awaiting-reveal .hero-crown,
 html.hero-awaiting-reveal .hero-amp,
 html.hero-awaiting-reveal .hero-divider,
 html.hero-awaiting-reveal .hero-date,
 html.hero-awaiting-reveal .hero-subtitle,
 html.hero-awaiting-reveal .hero-countdown .cd-pill,
 html.hero-awaiting-reveal .hero-actions,
-html.hero-awaiting-reveal .hero-scroll-cue {
+html.hero-awaiting-reveal .hero-scroll-cue,
+html.hero-awaiting-reveal .hero-couple-stage {
   opacity: 0;
   transform: translateY(16px);
 }
@@ -585,19 +587,29 @@ html.hero-awaiting-reveal .hero-scroll-cue {
 }
 
 /* ============================================================================
- * 1. ROYAL WEDDING HERO (FULL-SCREEN WITH COUNTDOWN & SAVE THE DATE)
+ * 1. ROYAL WEDDING HERO (2-COLUMN EDITORIAL SPLIT MATCHING REFERENCE)
  * ============================================================================ */
 .hero {
   position: relative;
+  width: 100%;
+  max-width: 1836px;
+  margin-inline: auto;
   min-height: 100svh;
   min-height: 100dvh;
   display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: clamp(56px, 8vh, 84px) 0 clamp(32px, 5vh, 52px);
+  align-items: stretch;
+  padding: 0;
   overflow: hidden;
-  background: #FBE9E5;
+  background: #FFF6ED;
   isolation: isolate;
+}
+/* Lock compressed 20%-shorter 1836 x 686 banner proportion on laptop/desktop */
+@media (min-width: 921px) {
+  .hero {
+    min-height: 0;
+    height: auto;
+    aspect-ratio: 1836 / 686;
+  }
 }
 .hero-palace-bg {
   position: absolute;
@@ -621,24 +633,67 @@ html.hero-awaiting-reveal .hero-scroll-cue {
 .hero-sky-veil {
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(255, 248, 235, 0.88) 0%, rgba(255, 248, 235, 0.68) 42%, rgba(248, 225, 231, 0.34) 76%, rgba(255, 248, 235, 0.86) 100%);
+  background:
+    radial-gradient(ellipse 64% 78% at 26% 48%, rgba(255, 249, 239, 0.88) 0%, rgba(255, 244, 232, 0.62) 54%, rgba(255, 240, 232, 0.28) 100%),
+    linear-gradient(180deg, rgba(255, 249, 240, 0.68) 0%, rgba(255, 245, 234, 0.34) 55%, rgba(255, 244, 234, 0.62) 100%);
 }
 .hero-sunbeam {
   position: absolute;
   inset: -8% 0 auto;
-  height: 62%;
-  background: radial-gradient(ellipse 56% 52% at 50% 6%, rgba(255, 248, 214, 0.62), transparent 72%);
+  height: 60%;
+  background: radial-gradient(ellipse 52% 52% at 32% 10%, rgba(255, 248, 214, 0.55), transparent 72%);
   animation: glow-pulse 7s ease-in-out infinite;
 }
+
+/* Soft rose corner florals matching reference banner */
+.hero-corner-floral {
+  position: absolute;
+  z-index: 2;
+  width: clamp(140px, 21vw, 310px);
+  aspect-ratio: 1;
+  background: url('assets/scroll-floral.webp') center/contain no-repeat;
+  pointer-events: none;
+  opacity: 0.92;
+}
+.hcf-tr {
+  top: -14px;
+  right: -12px;
+  transform: scaleX(-1);
+}
+.hcf-bl {
+  bottom: -24px;
+  left: -20px;
+  transform: scaleY(-1);
+  opacity: 0.92;
+}
+.hcf-br {
+  bottom: -24px;
+  right: -18px;
+  width: clamp(110px, 14vw, 210px);
+  transform: scale(-1);
+  z-index: 5;
+}
+.hcf-bc {
+  bottom: -36px;
+  left: 36%;
+  width: clamp(95px, 12vw, 175px);
+  transform: scaleY(-1) rotate(-8deg);
+  opacity: 0.65;
+}
+
+/* Top-left staggered hanging antique-gold lanterns */
 .hero-lamps {
   position: absolute;
   inset: 0 0 auto;
-  height: 150px;
-  z-index: 2;
+  height: 185px;
+  z-index: 3;
   pointer-events: none;
 }
-.hl-hero-l { left: clamp(14px, 4.5vw, 68px); }
-.hl-hero-r { right: clamp(14px, 4.5vw, 68px); animation-delay: -2.4s; }
+.hl-hero-1 { left: clamp(18px, 3vw, 52px); }
+.hl-hero-1 .lamp-chain { height: clamp(44px, 7.5vh, 88px); }
+.hl-hero-2 { left: clamp(58px, 7.6vw, 118px); animation-delay: -2.2s; }
+.hl-hero-2 .lamp-chain { height: clamp(24px, 4.2vh, 52px); }
+
 .hero-dust-canvas {
   position: absolute;
   inset: 0;
@@ -648,104 +703,250 @@ html.hero-awaiting-reveal .hero-scroll-cue {
   pointer-events: none;
 }
 
-.hero-inner {
+/* Split 2-column grid */
+.hero-split {
   position: relative;
-  z-index: 3;
+  z-index: 4;
+  max-width: 1480px;
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  align-items: end;
+  gap: 0;
+  min-height: 100%;
+  padding-top: clamp(12px, 1.8vw, 24px);
+}
+
+.hero-copy {
   display: flex;
   flex-direction: column;
   align-items: center;
-  max-width: 780px;
+  justify-content: center;
+  align-self: center;
+  text-align: center;
+  padding: 10px 12px 14px;
 }
-.hero-ornament { font-size: 38px; margin-bottom: 4px; }
+
+.hero-ornament-svg {
+  width: 28px;
+  height: auto;
+  margin-bottom: 6px;
+  filter: drop-shadow(0 2px 6px rgba(197, 160, 89, 0.28));
+}
+
+.hero-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: min(100%, 420px);
+  font: 500 12px/1.4 var(--sans);
+  letter-spacing: 0.22em;
+  color: var(--gold-dark);
+  margin-bottom: 8px;
+}
+.hero-eyebrow::before,
+.hero-eyebrow::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--gold));
+}
+.hero-eyebrow::after { transform: scaleX(-1); }
+
 .hero-names {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  flex-wrap: nowrap;
+  gap: clamp(10px, 1.6vw, 20px);
   font-family: var(--serif);
   font-style: italic;
   font-weight: 400;
-  font-size: clamp(3rem, 9.5vw, 6rem);
-  line-height: 1.02;
-  letter-spacing: -0.04em;
-  color: var(--maroon);
-  margin: 8px 0 4px;
-  text-shadow: 0 2px 18px rgba(255, 248, 235, 0.85);
+  font-size: clamp(3rem, 6vw, 5.25rem);
+  line-height: 0.95;
+  letter-spacing: -0.028em;
+  color: #711A2C;
+  margin: 2px 0 6px;
+  text-shadow: 0 2px 14px rgba(255, 248, 235, 0.72);
 }
 .hero-names .char { display: inline-block; }
+
+.weds-crown-wrap {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  transform: translateY(-0.04em);
+}
+.hero-crown {
+  width: clamp(30px, 3.6vw, 44px);
+  height: auto;
+  margin-bottom: -4px;
+  filter: drop-shadow(0 2px 6px rgba(197, 160, 89, 0.35));
+}
 .hero-amp {
-  font-size: 0.58em;
-  color: var(--gold-dark);
-  margin: 0 0.08em;
-}
-.hero-date {
-  font-weight: 700;
-  font-size: clamp(1.15rem, 2.5vw, 1.55rem);
-  color: var(--maroon-deep);
-}
-.hero-subtitle {
-  font: 400 12px/1.5 var(--sans);
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--brown);
-  margin-top: 4px;
+  font-size: 0.5em;
+  line-height: 1;
+  color: #B68938;
+  letter-spacing: 0;
 }
 
-/* Integrated Compact Live Countdown */
+.hero-flourish {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: min(100%, 310px);
+  margin: 4px auto 9px;
+}
+.hf-line {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--gold));
+}
+.hf-line:last-child { transform: scaleX(-1); }
+.hf-svg { width: 48px; height: auto; flex-shrink: 0; }
+
+.hero-date {
+  font-weight: 700;
+  font-size: clamp(1.2rem, 2.1vw, 1.65rem);
+  color: #6B1D2E;
+  line-height: 1.25;
+}
+.hero-subtitle {
+  font: 500 12px/1.5 var(--sans);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #6B1D2E;
+  margin-top: 4px;
+  opacity: 0.88;
+}
+
+/* Integrated Crisp Rounded-Square Countdown Cards */
 .hero-countdown {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: clamp(8px, 1.8vw, 16px);
-  width: min(100%, 440px);
-  margin: 26px auto 0;
+  gap: clamp(8px, 1.2vw, 12px);
+  width: min(100%, 400px);
+  margin: 16px auto 0;
 }
 .cd-pill {
-  background: rgba(255, 248, 235, 0.92);
+  background: rgba(255, 250, 240, 0.92);
   border: 1.25px solid var(--gold);
-  outline: 1px solid rgba(235, 210, 155, 0.55);
-  outline-offset: -5px;
-  border-radius: 14px;
-  padding: 12px 6px;
-  box-shadow: 0 8px 20px rgba(120, 63, 75, 0.12);
-  backdrop-filter: blur(5px);
+  outline: 1px solid rgba(235, 210, 155, 0.52);
+  outline-offset: -4px;
+  border-radius: 12px;
+  padding: 9px 5px 8px;
+  box-shadow: 0 8px 20px rgba(113, 26, 44, 0.08);
+  backdrop-filter: blur(4px);
   contain: layout style;
 }
 .cd-pill strong {
   display: block;
-  font: 700 clamp(1.55rem, 4.4vw, 2.3rem)/1 var(--serif);
-  color: var(--maroon);
+  font: 700 clamp(1.7rem, 3.2vw, 2.35rem)/1 var(--serif);
+  color: #6B1D2E;
   font-variant-numeric: tabular-nums;
 }
 .cd-pill span {
   display: block;
-  margin-top: 4px;
-  font: 400 10px/1.2 var(--sans);
+  margin-top: 5px;
+  font: 500 10px/1.2 var(--sans);
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--gold-dark);
+  color: var(--brown);
 }
 .countdown-celebration {
   margin-top: 14px;
-  font: italic 700 clamp(1.15rem, 2.6vw, 1.5rem)/1.3 var(--serif);
-  color: var(--maroon);
+  font: italic 700 clamp(1.15rem, 2.4vw, 1.45rem)/1.3 var(--serif);
+  color: #711A2C;
 }
 
 .hero-actions {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 12px;
-  margin-top: 24px;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
 }
+.btn-maroon-pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-width: 215px;
+  min-height: 44px;
+  padding: 10px 28px;
+  border-radius: 999px;
+  border: 2px solid #D8B56C;
+  background: linear-gradient(135deg, #7C1E32 0%, #5E1424 100%);
+  color: #FFF8EB;
+  font: 500 13px/1.2 var(--sans);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  text-decoration: none;
+  box-shadow: 0 10px 26px rgba(94, 20, 36, 0.28), 0 0 0 3px rgba(216, 181, 108, 0.2);
+  overflow: hidden;
+  transition: transform 0.28s ease, box-shadow 0.28s ease;
+}
+.btn-maroon-pill:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 30px rgba(94, 20, 36, 0.36), 0 0 0 4px rgba(216, 181, 108, 0.3);
+}
+.btn-ics-subtle {
+  background: none;
+  border: 0;
+  color: #783F4B;
+  font: 500 11.5px/1.2 var(--sans);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+  padding: 4px 10px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  opacity: 0.85;
+  transition: opacity 0.2s ease;
+}
+.btn-ics-subtle:hover { opacity: 1; }
+
 .hero-scroll-cue {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  margin-top: 26px;
+  margin-top: 16px;
   text-decoration: none;
-  font: 500 11.5px/1.2 var(--sans);
+  font: 500 11px/1.2 var(--sans);
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--maroon-deep);
+  color: #783F4B;
 }
-.cue-arrow { font-size: 16px; animation: bob 2.2s ease-in-out infinite; }
+.cue-arrow { font-size: 15px; animation: bob 2.2s ease-in-out infinite; }
 @keyframes bob { 50% { transform: translateY(4px); } }
+
+/* Right Column: Big Heroic Real Couple Cutout Anchored Flush Bottom */
+.hero-couple-stage {
+  position: relative;
+  margin: 0;
+  align-self: end;
+  display: flex;
+  justify-content: flex-end;
+  align-items: flex-end;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.hero-couple-stage img {
+  display: block;
+  width: 112%;
+  max-width: none;
+  height: auto;
+  max-height: 98%;
+  object-fit: contain;
+  object-position: right bottom;
+  margin-right: -6%;
+  filter: drop-shadow(-10px 10px 26px rgba(88, 40, 52, 0.16));
+}
 
 /* ============================================================================
  * 2. COMPACT GANESH VANDANA
@@ -1012,10 +1213,11 @@ html.hero-awaiting-reveal .hero-scroll-cue {
   height: 98%;
 }
 .arch-img.cutout-bride {
-  width: 114%;
-  max-width: none;
-  margin-left: 10%;
-  height: auto;
+  width: 98%;
+  height: 98%;
+  margin: 0;
+  object-fit: contain;
+  object-position: center bottom;
 }
 .couple-card:hover .arch-img.cutout-portrait {
   transform: scale(1.045);
@@ -1329,15 +1531,9 @@ html.hero-awaiting-reveal .hero-scroll-cue {
   background: radial-gradient(circle, rgba(248, 225, 231, 0.72), rgba(235, 211, 189, 0.25) 55%, transparent 74%);
   animation: glow-pulse 6s ease-in-out infinite;
 }
+/* Hide stray CSS ovals — royal-mandap.webp already includes illustrated hanging lanterns */
 .mandap-bells {
-  position: absolute;
-  top: 10%;
-  left: 18%;
-  right: 18%;
-  display: flex;
-  justify-content: space-between;
-  z-index: 3;
-  pointer-events: none;
+  display: none;
 }
 .mandap-bell {
   width: 13px;
@@ -1361,9 +1557,10 @@ html.hero-awaiting-reveal .hero-scroll-cue {
   position: absolute;
   z-index: 2;
   left: 50%;
-  bottom: 11%;
-  width: 72%;
-  height: 66%;
+  bottom: 11.5%;
+  width: 74%;
+  height: auto;
+  max-height: 58%;
   object-fit: contain;
   object-position: center bottom;
   transform: translateX(-50%);
@@ -1627,6 +1824,36 @@ body.invitation-locked .floating-controls { opacity: 0; pointer-events: none; }
 /* ============================================================================
  * RESPONSIVE (TABLET & MOBILE — 45px VERTICAL PADDING)
  * ============================================================================ */
+@media (max-width: 920px) {
+  .hero {
+    min-height: 80svh;
+  }
+  .hero-split {
+    grid-template-columns: 1fr;
+    align-items: center;
+    padding-top: clamp(44px, 6vh, 62px);
+    gap: 6px;
+  }
+  .hero-copy {
+    padding: 6px 6px 4px;
+  }
+  .hero-names {
+    font-size: clamp(2.55rem, 10.5vw, 4rem);
+  }
+  .hero-couple-stage {
+    justify-content: center;
+  }
+  .hero-couple-stage img {
+    width: min(106%, 440px);
+    max-height: 40svh;
+    margin-right: 0;
+    object-position: center bottom;
+  }
+  .hero-corner-floral { width: clamp(92px, 24vw, 160px); }
+  .hcf-bl, .hcf-bc, .hcf-br { display: none; }
+  .hl-hero-2 { display: none; }
+}
+
 @media (max-width: 860px) {
   .venue-grid {
     grid-template-columns: 1fr;
