@@ -1786,6 +1786,23 @@ html.hero-awaiting-reveal .hero-couple-stage {
   line-height: 1.38;
 }
 
+.lineage-hindi {
+  font-family: var(--hindi);
+  font-size: clamp(14px, 1.5vw, 15.5px);
+  color: var(--maroon);
+  margin-top: 6px;
+  line-height: 1.55;
+}
+
+.lineage-address {
+  font-family: var(--sans);
+  font-size: clamp(12px, 1.25vw, 13px);
+  color: var(--gold-dark);
+  letter-spacing: 0.03em;
+  margin-top: 8px;
+  line-height: 1.45;
+}
+
 /* Animated Intertwined Golden Wedding Rings */
 .rings-bridge {
   display: flex;
@@ -2318,6 +2335,20 @@ html.hero-awaiting-reveal .hero-couple-stage {
 
 .footer-credit strong {
   font-weight: 700;
+}
+
+.footer-credit-link {
+  color: var(--gold-dark);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: rgba(197, 160, 89, 0.7);
+  transition: color 0.2s ease, text-decoration-color 0.2s ease;
+}
+
+.footer-credit-link:hover {
+  color: var(--maroon-deep);
+  text-decoration-color: var(--maroon-deep);
 }
 
 @media (max-width: 760px) {
