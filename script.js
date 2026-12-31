@@ -83,11 +83,14 @@
   const TARGET_VOL = 0.72;
   let fadeTimer = null;
   let musicEnabled = sessionStorage.getItem(SESSION_KEY) !== 'off';
+  let musicStarted = false;
+  let pausedByVisibility = false;
   let isPlaying = false;
 
   function fadeVolumeTo(target, durationMs, onDone) {
     if (!audio) return;
     clearInterval(fadeTimer);
+    fadeTimer = null;
     const startVol = audio.volume;
     const steps = 20;
     const stepMs = Math.max(16, durationMs / steps);
@@ -97,6 +100,7 @@
       audio.volume = Math.max(0, Math.min(1, startVol + (target - startVol) * (step / steps)));
       if (step >= steps) {
         clearInterval(fadeTimer);
+        fadeTimer = null;
         if (onDone) onDone();
       }
     }, stepMs);
@@ -110,12 +114,34 @@
     if (musicLabel) musicLabel.textContent = musicEnabled ? 'Music on' : 'Music off';
   }
 
+  function stopMusicImmediately() {
+    clearInterval(fadeTimer);
+    fadeTimer = null;
+    if (!audio) return;
+    audio.volume = 0;
+    if (!audio.paused) audio.pause();
+    isPlaying = false;
+    updateMusicUI();
+  }
+
   function startMusic() {
     if (!audio || !musicEnabled) return;
+    musicStarted = true;
+    if (document.hidden) {
+      pausedByVisibility = true;
+      stopMusicImmediately();
+      return;
+    }
+    pausedByVisibility = false;
     audio.volume = 0;
     const p = audio.play();
     if (p && typeof p.then === 'function') {
       p.then(() => {
+        if (document.hidden || !musicEnabled) {
+          if (document.hidden && musicEnabled) pausedByVisibility = true;
+          stopMusicImmediately();
+          return;
+        }
         isPlaying = true;
         fadeVolumeTo(TARGET_VOL, 1800);
         updateMusicUI();
@@ -127,13 +153,43 @@
   }
 
   function pauseMusic() {
+    pausedByVisibility = false;
     if (!audio) return;
+    if (audio.paused) {
+      stopMusicImmediately();
+      return;
+    }
     fadeVolumeTo(0, 500, () => {
       audio.pause();
       isPlaying = false;
       updateMusicUI();
     });
   }
+
+  function handlePageHidden() {
+    if (!audio) return;
+    if (!audio.paused && musicEnabled && musicStarted) {
+      pausedByVisibility = true;
+    }
+    stopMusicImmediately();
+  }
+
+  function handlePageVisible() {
+    if (!document.hidden && pausedByVisibility && musicEnabled && musicStarted) {
+      pausedByVisibility = false;
+      startMusic();
+    }
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) handlePageHidden();
+    else handlePageVisible();
+  });
+  window.addEventListener('pagehide', handlePageHidden);
+  window.addEventListener('beforeunload', stopMusicImmediately);
+  window.addEventListener('pageshow', (e) => {
+    if (e.persisted) handlePageVisible();
+  });
 
   musicBtn?.addEventListener('click', () => {
     musicEnabled = !musicEnabled;
@@ -144,7 +200,14 @@
   });
 
   if (audio) {
-    audio.addEventListener('playing', () => { isPlaying = true; updateMusicUI(); });
+    audio.addEventListener('playing', () => {
+      if (document.hidden || !musicEnabled) {
+        stopMusicImmediately();
+        return;
+      }
+      isPlaying = true;
+      updateMusicUI();
+    });
     audio.addEventListener('pause', () => { isPlaying = false; updateMusicUI(); });
   }
   updateMusicUI();

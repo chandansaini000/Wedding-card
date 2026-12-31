@@ -2545,22 +2545,57 @@ body.invitation-locked .floating-controls {
  * ============================================================================ */
 @media (max-width: 920px) {
   .hero {
-    min-height: 80svh;
+    min-height: auto;
+    padding-bottom: 10px;
   }
 
   .hero-split {
     grid-template-columns: 1fr;
     align-items: center;
-    padding-top: clamp(44px, 6vh, 62px);
-    gap: 6px;
+    justify-items: center;
+    padding-top: clamp(28px, 4.5vh, 48px);
+    padding-bottom: 10px;
+    gap: 10px;
   }
 
   .hero-couple-stage {
-    display: none;
+    order: -1;
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+    align-self: center;
+    flex-shrink: 0;
+    width: clamp(210px, 58vw, 272px);
+    height: clamp(210px, 58vw, 272px);
+    margin: 0 auto 4px;
+    border-radius: 50%;
+    overflow: hidden;
+    background:
+      radial-gradient(circle at 50% 34%, rgba(255, 250, 240, 0.96) 0%, rgba(248, 225, 231, 0.92) 72%, rgba(235, 198, 209, 0.88) 100%);
+    border: 3px solid var(--gold);
+    outline: 1.5px solid rgba(197, 160, 89, 0.55);
+    outline-offset: 5px;
+    box-shadow:
+      0 14px 32px rgba(113, 26, 44, 0.16),
+      inset 0 0 22px rgba(197, 160, 89, 0.22);
+    pointer-events: none;
+  }
+
+  .hero-couple-stage img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    margin-right: 0;
+    object-fit: cover;
+    object-position: 47% top;
+    transform: translateY(7%);
+    filter: drop-shadow(0 6px 14px rgba(88, 40, 52, 0.15));
   }
 
   .hero-copy {
-    padding: 20px 12px 28px;
+    padding: 8px 12px 24px;
   }
 
   .hero-names {
